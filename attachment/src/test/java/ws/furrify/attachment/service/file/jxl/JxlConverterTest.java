@@ -63,6 +63,19 @@ class JxlConverterTest {
     }
 
     @Test
+    void bytesAfterIendAreFoundWithoutTools(@TempDir Path dir) throws Exception {
+        Path png = dir.resolve("a.png");
+        ImageIO.write(new BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB), "png", png.toFile());
+        assertFalse(JxlConverter.hasBytesAfterIend(png), "a clean PNG ends with IEND");
+
+        Files.writeString(png, "appended junk", StandardCharsets.US_ASCII, StandardOpenOption.APPEND);
+        assertTrue(JxlConverter.hasBytesAfterIend(png), "cjxl 0.13 doesn't name the problem, the file is checked");
+
+        Path notPng = Files.writeString(dir.resolve("b.png"), "not a png");
+        assertFalse(JxlConverter.hasBytesAfterIend(notPng));
+    }
+
+    @Test
     void pngWithBytesAfterItsEndConverts(@TempDir Path dir) throws Exception {
         assumeTrue(onPath("cjxl") && onPath("djxl") && onPath("ffmpeg") && onPath("ffprobe") && onPath("optipng"), "tools not installed");
         JxlConverter converter = toolConverter();
@@ -70,7 +83,7 @@ class JxlConverterTest {
         BufferedImage image = new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB);
         image.setRGB(3, 3, 0xFF8800);
         ImageIO.write(image, "png", png.toFile());
-        Files.write(png, "appended junk".getBytes(StandardCharsets.US_ASCII), StandardOpenOption.APPEND);
+        Files.writeString(png, "appended junk", StandardCharsets.US_ASCII, StandardOpenOption.APPEND);
 
         assertTrue(converter.convert(png.toFile(), "image/png").isPresent(), "the image converts, the bytes after it are ignored");
     }

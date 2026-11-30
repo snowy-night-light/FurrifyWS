@@ -252,10 +252,11 @@ public class JxlConverter {
                 }
             } catch (IOException e) {
                 String problem = String.valueOf(e.getMessage());
-                if (problem.contains("after IEND") && is(mime, PNG)) {
+                if (is(mime, PNG) && (problem.contains("after IEND") || hasBytesAfterIend(input))) {
                     // bytes after IEND (appended by some editors and hosts): not part of the image, browsers
                     // ignore them, cjxl refuses the whole file over them. optipng writes the PNG without them,
-                    // chunks (ICC, EXIF, text) and pixels unchanged; the pixel check still applies.
+                    // chunks (ICC, EXIF, text) and pixels unchanged; the pixel check still applies. The file
+                    // itself is checked too: cjxl 0.13 only says "Getting pixel data failed." about it.
                     Path trimmed = work.resolve("trimmed.png");
                     run(optipng, "-quiet", "-fix", "-o0", "-out", trimmed.toString(), input.toString());
                     log.debug("{}: bytes after the end of the PNG ignored", source.getName());
@@ -704,6 +705,36 @@ public class JxlConverter {
     }
 
     /** A PNG that is an animation: ffprobe reads it as APNG; false when it isn't one or ffprobe can't tell. */
+    /**
+     * Whether the PNG goes on after its IEND chunk. Walks the chunks (length, type, data, CRC) from the
+     * signature; false for anything that isn't a well-formed PNG up to IEND.
+     */
+    static boolean hasBytesAfterIend(Path png) {
+        try (var in = new java.io.DataInputStream(new java.io.BufferedInputStream(Files.newInputStream(png)))) {
+            long size = Files.size(png);
+            byte[] signature = in.readNBytes(8);
+            if (signature.length != 8 || (signature[1] & 0xFF) != 'P' || (signature[2] & 0xFF) != 'N' || (signature[3] & 0xFF) != 'G') {
+                return false;
+            }
+            long offset = 8;
+            while (offset + 12 <= size) {
+                long length = in.readInt() & 0xFFFFFFFFL;
+                byte[] type = in.readNBytes(4);
+                offset += 12 + length;
+                if (offset > size) {
+                    return false; // truncated
+                }
+                if (new String(type, StandardCharsets.US_ASCII).equals("IEND")) {
+                    return offset < size;
+                }
+                in.skipNBytes(length + 4); // data and CRC
+            }
+            return false;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     boolean isAnimatedPng(Path png) {
         try {
             return run(ffmpeg.replace("ffmpeg", "ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name",
