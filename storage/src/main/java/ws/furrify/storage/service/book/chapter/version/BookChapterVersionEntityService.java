@@ -22,6 +22,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ws.furrify.core.entity.dto.BaseDTOMapper;
+import ws.furrify.core.entity.dto.BaseEntityDTO;
 import ws.furrify.core.exception.Errors;
 import ws.furrify.core.exception.ReferenceNotFoundException;
 import ws.furrify.core.service.BaseEntityCrudService;
@@ -78,12 +79,20 @@ public class BookChapterVersionEntityService extends BaseEntityCrudService<BookC
                 (patchDto.getContentHtml() != null && patchDto.getContentHtml().isPresent())
                         || (patchDto.getAuthorNotesStart() != null && patchDto.getAuthorNotesStart().isPresent())
                         || (patchDto.getAuthorNotesEnd() != null && patchDto.getAuthorNotesEnd().isPresent()));
+        boolean chapterChanged = patchDto != null && patchDto.getChapter() != null && patchDto.getChapter().isPresent();
+        UUID previousChapterId = chapterChanged
+                ? this.findById(id).map(BookChapterVersionDTO::getChapter).map(BaseEntityDTO::getId).orElse(null)
+                : null;
         BookChapterVersionDTO patchedDto = super.patchById(id, patchDto);
+        UUID chapterId = patchedDto.getChapter() != null ? patchedDto.getChapter().getId() : null;
 
-        if (contentChanged) {
+        if (contentChanged || chapterChanged) {
             asyncUtils.runAsyncAfterCommitNoTransaction(() -> {
-                if (patchedDto.getChapter() != null && patchedDto.getChapter().getId() != null) {
-                    this.bookChapterEntityService.updateChapterCurrentWordCountAsync(patchedDto.getChapter().getId());
+                if (chapterId != null) {
+                    this.bookChapterEntityService.updateChapterCurrentWordCountAsync(chapterId);
+                }
+                if (previousChapterId != null && !previousChapterId.equals(chapterId)) {
+                    this.bookChapterEntityService.updateChapterCurrentWordCountAsync(previousChapterId);
                 }
             });
         }

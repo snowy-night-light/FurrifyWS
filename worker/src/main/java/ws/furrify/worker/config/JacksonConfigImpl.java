@@ -17,8 +17,10 @@
  */
 package ws.furrify.worker.config;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
+import tools.jackson.databind.JacksonModule;
 import tools.jackson.databind.ValueDeserializer;
 import tools.jackson.databind.ValueSerializer;
 import ws.furrify.core.config.JacksonConfig;
@@ -30,7 +32,8 @@ import java.util.List;
 class JacksonConfigImpl extends JacksonConfig {
 
     @Autowired
-    public JacksonConfigImpl(StrategyJacksonModule strategyJacksonModule, List<ValueSerializer<?>> serializers, List<ValueDeserializer<?>> deserializers) {
-        super(strategyJacksonModule, serializers, deserializers);
+    public JacksonConfigImpl(StrategyJacksonModule strategyJacksonModule, List<ValueSerializer<?>> serializers, List<ValueDeserializer<?>> deserializers,
+                             ObjectProvider<JacksonModule> modules) {
+        super(strategyJacksonModule, serializers, deserializers, modules);
     }
 }

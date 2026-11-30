@@ -47,6 +47,7 @@ import ws.furrify.worker.shared.plugin.exception.WorkerErrors;
 
 import java.time.ZonedDateTime;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static ws.furrify.worker.domain.worker.WorkStatus.IN_PROGRESS;
 
@@ -72,6 +73,10 @@ public class BookFileUserWorkerTaskEntityService extends UserWorkerTaskBaseEntit
 
     @Value("${furrify.worker.tasks.book.max-concurrent:1}")
     private int maxConcurrentTasks;
+
+    @Value("${furrify.worker.tasks.book.enabled:true}")
+    private boolean enabled;
+    private final AtomicBoolean disabledLogged = new AtomicBoolean();
 
     @Override
     protected boolean areRequiredServicesOnline() {
@@ -318,6 +323,14 @@ public class BookFileUserWorkerTaskEntityService extends UserWorkerTaskBaseEntit
     @Override
     protected int getMaxConcurrentTasks() {
         return maxConcurrentTasks;
+    }
+
+    @Override
+    protected boolean isProcessingEnabled() {
+        if (!enabled && disabledLogged.compareAndSet(false, true)) {
+            log.warn("Book file generation is disabled (FURRIFY_WORKER_TASKS_BOOK_ENABLED=false): its tasks stay queued");
+        }
+        return enabled;
     }
 
     @Override

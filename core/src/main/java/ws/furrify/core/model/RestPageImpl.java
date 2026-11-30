@@ -30,18 +30,22 @@ import java.util.List;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class RestPageImpl<T> extends PageImpl<T> {
 
+    /** Reads both shapes: Spring Data's PagedModel ({@code page: {...}}) and a plain PageImpl (fields at the top). */
     @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
     public RestPageImpl(@JsonProperty("content") List<T> content,
-                        @JsonProperty("number") int number,
-                        @JsonProperty("size") int size,
-                        @JsonProperty("totalElements") Long totalElements,
-                        @JsonProperty("pageable") JsonNode pageable,
-                        @JsonProperty("last") boolean last,
-                        @JsonProperty("totalPages") int totalPages,
-                        @JsonProperty("sort") JsonNode sort,
-                        @JsonProperty("first") boolean first,
-                        @JsonProperty("numberOfElements") int numberOfElements) {
-        super(content, PageRequest.of(number, size == 0 ? 1 : size), totalElements == null ? 0 : totalElements);
+                        @JsonProperty("page") JsonNode page,
+                        @JsonProperty("number") Integer number,
+                        @JsonProperty("size") Integer size,
+                        @JsonProperty("totalElements") Long totalElements) {
+        this(content == null ? new ArrayList<>() : content,
+                pageRequest(page != null && page.has("number") ? page.get("number").asInt() : number,
+                        page != null && page.has("size") ? page.get("size").asInt() : size),
+                page != null && page.has("totalElements") ? page.get("totalElements").asLong()
+                        : totalElements == null ? 0 : totalElements);
+    }
+
+    private static Pageable pageRequest(Integer number, Integer size) {
+        return PageRequest.of(number == null ? 0 : number, size == null || size == 0 ? 1 : size);
     }
 
     public RestPageImpl(List<T> content, Pageable pageable, long total) {

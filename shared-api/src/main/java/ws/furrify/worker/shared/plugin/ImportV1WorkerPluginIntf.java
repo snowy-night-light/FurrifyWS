@@ -34,9 +34,12 @@ public interface ImportV1WorkerPluginIntf extends WorkerPluginIntf {
     /**
      * Loads all data from selected schema and files into respective services.
      * 
-     * @param file The archive file containing the data to load
+     * @param file                  The archive file containing the data to load
+     * @param downloadExternalMedia download images the imported data links to (covers, avatars, chapter images)
+     * @param retryAllMissingMedia  after the import, retry every media of the library that could not be stored
+     *                              before, from this or earlier imports
      */
-    WorkerPluginResults loadSchemaDataIntoLibrary(File file, UUID libraryId, boolean downloadExternalMedia);
+    WorkerPluginResults loadSchemaDataIntoLibrary(File file, UUID libraryId, boolean downloadExternalMedia, boolean retryAllMissingMedia);
 
     /**
      * List extensions allowed to run with this plugin.

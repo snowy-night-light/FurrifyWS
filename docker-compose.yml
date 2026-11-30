@@ -109,6 +109,8 @@ services:
       DB_URL: ${WORKER_DB_URL:-jdbc:postgresql://db:5432/furrify}
       DB_USERNAME: ${WORKER_DB_USERNAME:-postgres}
       DB_PASSWORD: ${WORKER_DB_PASSWORD:-postgres}
+      # false pauses book file (HTML/EPUB) generation, e.g. during a large import: its tasks stay queued and run once it's true again
+      FURRIFY_WORKER_TASKS_BOOK_ENABLED: ${WORKER_BOOK_FILE_GENERATION:-true}
     ports:
       - "8051:8051"
     volumes:
