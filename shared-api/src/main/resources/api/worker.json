@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:8151",
+      "url": "http://localhost:8051",
       "description": "Generated server url"
     }
   ],
@@ -727,6 +727,7 @@
           "downloadExternalMedia",
           "fileReferenceId",
           "provider",
+          "retryAllMissingMedia",
           "startAt"
         ],
         "type": "object",
@@ -744,6 +745,9 @@
             "format": "uuid"
           },
           "downloadExternalMedia": {
+            "type": "boolean"
+          },
+          "retryAllMissingMedia": {
             "type": "boolean"
           },
           "provider": {
@@ -827,6 +831,9 @@
             "format": "uuid"
           },
           "downloadExternalMedia": {
+            "type": "boolean"
+          },
+          "retryAllMissingMedia": {
             "type": "boolean"
           },
           "fileName": {

@@ -39,6 +39,9 @@ public interface PluginImportUserWorkerTaskRepository extends BaseEntityReposito
      * also across worker instances; the deterministic tie-break means exactly one of two
      * simultaneous starters wins.
      */
+    /** Whether another task into the library has {@code status} (e.g. an import already running into it). */
+    boolean existsByDestinationLibraryReferenceIdAndStatusAndIdNot(UUID libraryId, WorkStatus status, UUID taskId);
+
     @Query("SELECT COUNT(t) > 0 FROM PluginImportUserWorkerTask t"
             + " WHERE t.destinationLibraryReferenceId = :libraryId AND t.status = :status AND t.id <> :taskId"
             + " AND (t.startedAt < :startedAt OR (t.startedAt = :startedAt AND t.id < :taskId))")

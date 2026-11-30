@@ -39,6 +39,9 @@ public class CreatePluginImportUserWorkerTaskRequest extends CreateUserWorkerTas
     @NotNull
     private Boolean downloadExternalMedia;
 
+    @NotNull
+    private Boolean retryAllMissingMedia;
+
     @NotBlank
     private String provider;
 }

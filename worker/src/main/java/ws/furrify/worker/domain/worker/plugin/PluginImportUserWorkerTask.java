@@ -56,6 +56,12 @@ public class PluginImportUserWorkerTask extends UserWorkerTask {
     @Column(nullable = false)
     Boolean downloadExternalMedia;
 
+    /** Retry the library's media that could not be stored before. The column default makes existing tasks false. */
+    @Builder.Default
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    Boolean retryAllMissingMedia = false;
+
     @Column(nullable = false)
     UUID destinationLibraryReferenceId;
 

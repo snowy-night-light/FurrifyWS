@@ -222,6 +222,9 @@ public abstract class UserWorkerTaskBaseEntityService<ENTITY extends UserWorkerT
 
     public void triggerExecution(DTO task) {
         if (isShuttingDown) return;
+        if (!isProcessingEnabled()) {
+            throw new ServiceLogicException("Running " + getClass().getSimpleName() + " tasks is disabled: task " + task.getId() + " stays queued.");
+        }
         if (!areRequiredServicesOnline()) {
             String statusMsg = getRequiredServicesStatusMessage();
             log.warn("Cannot trigger execution of task {}: {}", task.getId(), statusMsg);
@@ -244,7 +247,7 @@ public abstract class UserWorkerTaskBaseEntityService<ENTITY extends UserWorkerT
 
     @Scheduled(fixedRate = 30, timeUnit = TimeUnit.SECONDS)
     public void processWorkerTasks() {
-        if (isShuttingDown) return;
+        if (isShuttingDown || !isProcessingEnabled()) return;
 
         if (!areRequiredServicesOnline()) {
             log.warn("Skipping fetching of tasks for {}: {}", getClass().getSimpleName(), getRequiredServicesStatusMessage());
@@ -288,6 +291,19 @@ public abstract class UserWorkerTaskBaseEntityService<ENTITY extends UserWorkerT
 
     protected int getMaxConcurrentTasks() {
         return 5;
+    }
+
+    /**
+     * Whether this queued task may start now; false leaves it NOT_STARTED for a later poll, before it is
+     * marked IN_PROGRESS (e.g. an import waiting for another import into the same library).
+     */
+    protected boolean canStart(DTO task) {
+        return true;
+    }
+
+    /** False: no task of this kind is started; NOT_STARTED ones stay queued until it is enabled again. */
+    protected boolean isProcessingEnabled() {
+        return true;
     }
 
     private final ConcurrentHashMap<UUID, Object> runningTasks = new ConcurrentHashMap<>();
@@ -349,6 +365,10 @@ public abstract class UserWorkerTaskBaseEntityService<ENTITY extends UserWorkerT
         }
         if (lockedTask.getStatus() != WorkStatus.NOT_STARTED) {
             log.debug("Task {} was already started by another worker. Skipping.", task.getId());
+            return;
+        }
+        if (!canStart(lockedTask)) {
+            log.debug("Task {} can't start yet, it stays queued.", task.getId());
             return;
         }
         

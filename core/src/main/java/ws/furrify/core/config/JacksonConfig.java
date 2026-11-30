@@ -17,8 +17,10 @@ package ws.furrify.core.config;
 
 import lombok.RequiredArgsConstructor;
 import org.openapitools.jackson.nullable.JsonNullableJackson3Module;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.ResolvableType;
+import tools.jackson.databind.JacksonModule;
 import tools.jackson.databind.ValueDeserializer;
 import tools.jackson.databind.ValueSerializer;
 import tools.jackson.databind.json.JsonMapper;
@@ -33,6 +35,8 @@ public abstract class JacksonConfig {
     private final StrategyJacksonModule strategyJacksonModule;
     private final List<ValueSerializer<?>> serializers;
     private final List<ValueDeserializer<?>> deserializers;
+
+    private final ObjectProvider<JacksonModule> modules;
 
     @Bean
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -53,7 +57,9 @@ public abstract class JacksonConfig {
             }
         }
 
-        return JsonMapper.builder()
+        JsonMapper.Builder builder = JsonMapper.builder();
+        modules.orderedStream().forEach(builder::addModule);
+        return builder
                 .addModule(strategyJacksonModule.strategyHierarchyModule())
                 .addModule(new JsonNullableJackson3Module())
                 .addModule(componentModule)

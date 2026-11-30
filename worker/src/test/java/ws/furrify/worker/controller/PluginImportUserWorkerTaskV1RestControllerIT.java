@@ -93,7 +93,7 @@ public class PluginImportUserWorkerTaskV1RestControllerIT extends BaseCrudContro
         public boolean validateSchema(File file) { return true; }
 
         @Override
-        public WorkerPluginResults loadSchemaDataIntoLibrary(File file, UUID libraryId, boolean downloadExternalMedia) {
+        public WorkerPluginResults loadSchemaDataIntoLibrary(File file, UUID libraryId, boolean downloadExternalMedia, boolean retryAllMissingMedia) {
             return null;
         }
 
@@ -128,6 +128,7 @@ public class PluginImportUserWorkerTaskV1RestControllerIT extends BaseCrudContro
         request.setProvider("DummyPlugin");
         request.setStartAt(ZonedDateTime.now());
         request.setDownloadExternalMedia(true);
+        request.setRetryAllMissingMedia(true);
 
         PluginImportUserWorkerTaskDTO createdTask = super.create(request);
 
@@ -136,6 +137,8 @@ public class PluginImportUserWorkerTaskV1RestControllerIT extends BaseCrudContro
             assertEquals(request.getFileReferenceId(), createdTask.getFileReferenceId());
             assertEquals(request.getDestinationLibraryReferenceId(), createdTask.getDestinationLibraryReferenceId());
             assertEquals(request.getProvider(), createdTask.getProvider());
+            assertEquals(true, createdTask.getDownloadExternalMedia());
+            assertEquals(true, createdTask.getRetryAllMissingMedia());
         });
     }
 
@@ -344,6 +347,7 @@ public class PluginImportUserWorkerTaskV1RestControllerIT extends BaseCrudContro
         request1.setProvider("DummyPlugin");
         request1.setStartAt(ZonedDateTime.now());
         request1.setDownloadExternalMedia(true);
+        request1.setRetryAllMissingMedia(false);
 
         CreatePluginImportUserWorkerTaskRequest request2 = new CreatePluginImportUserWorkerTaskRequest();
         request2.setFileReferenceId(UUID.randomUUID());
@@ -351,6 +355,7 @@ public class PluginImportUserWorkerTaskV1RestControllerIT extends BaseCrudContro
         request2.setProvider("DummyPlugin");
         request2.setStartAt(ZonedDateTime.now());
         request2.setDownloadExternalMedia(false);
+        request2.setRetryAllMissingMedia(true);
 
         List<PluginImportUserWorkerTaskDTO> createdTasks = super.createBulk(List.of(request1, request2));
 

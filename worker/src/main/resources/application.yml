@@ -111,3 +111,4 @@ furrify:
     tasks:
       book:
         max-concurrent: ${FURRIFY_WORKER_TASKS_BOOK_MAX_CONCURRENT:1}
+        enabled: ${FURRIFY_WORKER_TASKS_BOOK_ENABLED:true}

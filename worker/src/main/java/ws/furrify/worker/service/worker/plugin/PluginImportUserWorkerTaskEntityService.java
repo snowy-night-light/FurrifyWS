@@ -198,7 +198,8 @@ public class PluginImportUserWorkerTaskEntityService extends UserWorkerTaskBaseE
                 WorkerPluginResults results;
                 activePlugins.put(task.getId(), plugin);
                 try {
-                    results = plugin.loadSchemaDataIntoLibrary(tempFile, task.getDestinationLibraryReferenceId(), task.getDownloadExternalMedia());
+                    results = plugin.loadSchemaDataIntoLibrary(tempFile, task.getDestinationLibraryReferenceId(), task.getDownloadExternalMedia(),
+                            Boolean.TRUE.equals(task.getRetryAllMissingMedia()));
                 } finally {
                     activePlugins.remove(task.getId());
                 }
@@ -238,6 +239,24 @@ public class PluginImportUserWorkerTaskEntityService extends UserWorkerTaskBaseE
             SecurityContextUtils.clearFeignClientSecurityContext();
             librariesInImport.remove(libraryId, task.getId());
         }
+    }
+
+    /**
+     * An import waits, still queued, while another import into the same library runs (here or in another
+     * instance), so it isn't marked IN_PROGRESS only to be put back. {@link #claimLibrary} still decides
+     * between two imports starting at the same moment.
+     */
+    @Override
+    protected boolean canStart(PluginImportUserWorkerTaskDTO task) {
+        UUID libraryId = task.getDestinationLibraryReferenceId();
+        if (libraryId == null) {
+            return true;
+        }
+        UUID holder = librariesInImport.get(libraryId);
+        if (holder != null && !holder.equals(task.getId())) {
+            return false;
+        }
+        return !pluginImportUserWorkerTaskRepository.existsByDestinationLibraryReferenceIdAndStatusAndIdNot(libraryId, IN_PROGRESS, task.getId());
     }
 
     /**
