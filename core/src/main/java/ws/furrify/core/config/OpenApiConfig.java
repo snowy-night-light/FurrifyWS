@@ -17,7 +17,7 @@ package ws.furrify.core.config;
 
 import io.swagger.v3.oas.models.media.Schema;
 import lombok.RequiredArgsConstructor;
-import org.openapitools.jackson.nullable.JsonNullableModule;
+import org.openapitools.jackson.nullable.JsonNullableJackson3Module;
 import org.springdoc.core.customizers.PropertyCustomizer;
 import org.springdoc.core.properties.SpringDocConfigProperties;
 import org.springdoc.core.providers.ObjectMapperProvider;
@@ -25,7 +25,6 @@ import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Bean;
 import ws.furrify.core.model.StrategyIntf;
 
-import java.util.Collections;
 
 @RequiredArgsConstructor
 public class OpenApiConfig {
@@ -36,9 +35,8 @@ public class OpenApiConfig {
 
     @Bean
     public ObjectMapperProvider springdocObjectMapperProvider(SpringDocConfigProperties springDocConfigProperties) {
-        ObjectMapperProvider objectMapperProvider = new ObjectMapperProvider(springDocConfigProperties);
-        objectMapperProvider.jsonMapper().registerModule(new JsonNullableModule());
-        return objectMapperProvider;
+        ObjectMapperProvider.registerModules(new JsonNullableJackson3Module());
+        return new ObjectMapperProvider(springDocConfigProperties);
     }
 
     @Bean
@@ -46,13 +44,15 @@ public class OpenApiConfig {
         return (schema, type) -> {
             if (schema != null && type != null && type.getType() != null &&
                     type.getType().getTypeName().contains("org.openapitools.jackson.nullable.JsonNullable")) {
-                if (schema.get$ref() != null) {
+                // PropertyCustomizer hands over a raw Schema: a typed view keeps the calls checked
+                Schema<?> property = (Schema<?>) schema;
+                if (property.get$ref() != null) {
                     Schema<?> refSchema = new Schema<>();
-                    refSchema.set$ref(schema.get$ref());
-                    schema.set$ref(null);
-                    schema.setAllOf(Collections.singletonList(refSchema));
+                    refSchema.set$ref(property.get$ref());
+                    property.set$ref(null);
+                    property.addAllOfItem(refSchema);
                 }
-                schema.setNullable(true);
+                property.setNullable(true);
             }
             return schema;
         };
