@@ -23,11 +23,13 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
+@JsonDeserialize(as = RestPageImpl.class)
 public class RestPageImpl<T> extends PageImpl<T> {
 
     /** Reads both shapes: Spring Data's PagedModel ({@code page: {...}}) and a plain PageImpl (fields at the top). */
