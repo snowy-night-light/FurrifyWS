@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:8081",
+      "url": "http://localhost:8082",
       "description": "Generated server url"
     }
   ],
@@ -3278,14 +3278,10 @@
             "type": "array",
             "items": {
               "type": "string"
-            },
-            "readOnly": true,
-            "description": "Content being removed in the background, e.g. [\"BOOKS\", \"TAGS\"]; null when none"
+            }
           },
           "removalInProgress": {
-            "type": "boolean",
-            "readOnly": true,
-            "description": "True while the library or some of its content is being removed"
+            "type": "boolean"
           }
         }
       },
@@ -5002,6 +4998,43 @@
           }
         }
       },
+      "LibraryStatisticsDto": {
+        "type": "object",
+        "properties": {
+          "libraryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "booksCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "chaptersCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "postsCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "collectionsCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tagsCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tagCategoriesCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "artistsCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "PagedModelCollectionDTO": {
         "required": [
           "content",
@@ -5089,43 +5122,6 @@
           },
           "page": {
             "$ref": "#/components/schemas/PageMetadata"
-          }
-        }
-      },
-      "LibraryStatisticsDto": {
-        "type": "object",
-        "properties": {
-          "libraryId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "booksCount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "chaptersCount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "postsCount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "collectionsCount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "tagsCount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "tagCategoriesCount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "artistsCount": {
-            "type": "integer",
-            "format": "int64"
           }
         }
       }

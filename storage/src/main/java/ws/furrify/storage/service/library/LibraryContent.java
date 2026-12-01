@@ -17,6 +17,9 @@
  */
 package ws.furrify.storage.service.library;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(enumAsRef = true)
 public enum LibraryContent {
     BOOKS,
     POSTS,

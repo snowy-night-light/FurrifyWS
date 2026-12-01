@@ -17,6 +17,9 @@
  */
 package ws.furrify.storage.domain.book;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(enumAsRef = true)
 public enum BookStatus {
     COMPLETED, ON_HOLD, IN_PROGRESS, CANCELED
 }
