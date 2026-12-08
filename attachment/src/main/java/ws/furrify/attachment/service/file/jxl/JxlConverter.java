@@ -18,33 +18,35 @@
 package ws.furrify.attachment.service.file.jxl;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.*;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
-import java.util.regex.Pattern;
-import java.nio.file.StandardCopyOption;
-import java.time.Duration;
-import java.util.regex.Matcher;
-import java.util.stream.Collectors;
 import org.apache.tika.mime.MediaType;
 import org.apache.tika.mime.MediaTypeRegistry;
 import org.apache.tika.mime.MimeTypes;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 import ws.furrify.core.utils.AsyncUtils;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.util.*;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Lossless JPEG XL conversion with the libjxl command line tools (cjxl/djxl), plus the decoders
@@ -254,11 +256,14 @@ public class JxlConverter {
                 String problem = String.valueOf(e.getMessage());
                 if (is(mime, PNG) && (problem.contains("after IEND") || hasBytesAfterIend(input))) {
                     // bytes after IEND (appended by some editors and hosts): not part of the image, browsers
-                    // ignore them, cjxl refuses the whole file over them. optipng writes the PNG without them,
-                    // chunks (ICC, EXIF, text) and pixels unchanged; the pixel check still applies. The file
+                    // ignore them, cjxl refuses the whole file over them. The PNG is cut at the end of IEND,
+                    // every chunk (ICC, EXIF, text, pixels) unchanged; the pixel check still applies. The file
                     // itself is checked too: cjxl 0.13 only says "Getting pixel data failed." about it.
                     Path trimmed = work.resolve("trimmed.png");
-                    run(optipng, "-quiet", "-fix", "-o0", "-out", trimmed.toString(), input.toString());
+                    try (var from = FileChannel.open(input);
+                         var to = FileChannel.open(trimmed, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
+                        from.transferTo(0, iendEnd(input), to);
+                    }
                     log.debug("{}: bytes after the end of the PNG ignored", source.getName());
                     input = trimmed;
                     actual = encodeLossless(input, out, work, hashFormat);
@@ -710,11 +715,21 @@ public class JxlConverter {
      * signature; false for anything that isn't a well-formed PNG up to IEND.
      */
     static boolean hasBytesAfterIend(Path png) {
+        try {
+            long end = iendEnd(png);
+            return end > 0 && end < Files.size(png);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** Where the PNG's IEND chunk ends, or -1 when it isn't a well-formed PNG up to IEND. */
+    static long iendEnd(Path png) {
         try (var in = new java.io.DataInputStream(new java.io.BufferedInputStream(Files.newInputStream(png)))) {
             long size = Files.size(png);
             byte[] signature = in.readNBytes(8);
             if (signature.length != 8 || (signature[1] & 0xFF) != 'P' || (signature[2] & 0xFF) != 'N' || (signature[3] & 0xFF) != 'G') {
-                return false;
+                return -1;
             }
             long offset = 8;
             while (offset + 12 <= size) {
@@ -722,16 +737,16 @@ public class JxlConverter {
                 byte[] type = in.readNBytes(4);
                 offset += 12 + length;
                 if (offset > size) {
-                    return false; // truncated
+                    return -1; // truncated
                 }
                 if (new String(type, StandardCharsets.US_ASCII).equals("IEND")) {
-                    return offset < size;
+                    return offset;
                 }
                 in.skipNBytes(length + 4); // data and CRC
             }
-            return false;
+            return -1;
         } catch (IOException e) {
-            return false;
+            return -1;
         }
     }
 
