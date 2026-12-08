@@ -18,14 +18,14 @@
 package ws.furrify.attachment.service.file.jxl;
 
 import lombok.extern.slf4j.Slf4j;
-import org.apache.tika.mime.MediaType;
-import org.apache.tika.mime.MediaTypeRegistry;
-import org.apache.tika.mime.MimeTypes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
+import ws.furrify.attachment.service.file.mime.AttachmentMimeTypes;
+import ws.furrify.attachment.service.file.mime.MimeCategory;
+import ws.furrify.attachment.service.file.mime.MimeTypeGroup;
 import ws.furrify.core.utils.AsyncUtils;
 
 import java.io.File;
@@ -46,7 +46,14 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
+
+import static ws.furrify.attachment.service.file.mime.AttachmentMimeTypes.GIF;
+import static ws.furrify.attachment.service.file.mime.AttachmentMimeTypes.HEIF;
+import static ws.furrify.attachment.service.file.mime.AttachmentMimeTypes.JPEG;
+import static ws.furrify.attachment.service.file.mime.AttachmentMimeTypes.JXL;
+import static ws.furrify.attachment.service.file.mime.AttachmentMimeTypes.PNG;
+import static ws.furrify.attachment.service.file.mime.AttachmentMimeTypes.SVG;
+import static ws.furrify.attachment.service.file.mime.AttachmentMimeTypes.WEBP;
 
 /**
  * Lossless JPEG XL conversion with the libjxl command line tools (cjxl/djxl), plus the decoders
@@ -64,43 +71,14 @@ public class JxlConverter {
     @Autowired
     private AsyncUtils asyncUtils;
 
-    public static final String JXL_MIME_TYPE = "image/jxl";
     public static final String JXL_EXTENSION = "jxl";
 
-    /** Tika's type registry: aliases ("image/jpg") and specializations (APNG is a PNG) are resolved through it. */
-    private static final MediaTypeRegistry TYPES =
-            MimeTypes.getDefaultMimeTypes().getMediaTypeRegistry();
-
     /** Read by cjxl directly (with their specializations, e.g. APNG). */
-    private static final Set<MediaType> CJXL_INPUT = types(
-            "image/png", "image/apng", "image/vnd.mozilla.apng", "image/gif",
+    private static final MimeTypeGroup CJXL_INPUT = MimeTypeGroup.union(PNG, GIF).and(
             "image/x-portable-pixmap", "image/x-portable-graymap", "image/x-portable-bitmap",
             "image/x-portable-anymap", "image/x-portable-arbitrarymap", "image/x-exr");
-    private static final Set<MediaType> PNG = types("image/png");
-    private static final Set<MediaType> WEBP = types("image/webp");
-    private static final Set<MediaType> JPEG = types("image/jpeg", "image/pjpeg");
-    /** Decoded by heif-dec (libheif) first. */
-    private static final Set<MediaType> HEIF_INPUT = types("image/heic", "image/heif",
-            "image/heic-sequence", "image/heif-sequence", "image/avif", "image/avif-sequence");
     /** Not converted: vector, already JPEG XL, or not a raster image. */
-    private static final Set<MediaType> NOT_CONVERTED = types("image/svg+xml", JXL_MIME_TYPE);
-
-    private static Set<MediaType> types(String... names) {
-        return Arrays.stream(names).map(JxlConverter::canonical).filter(Objects::nonNull)
-                .collect(Collectors.toUnmodifiableSet());
-    }
-
-    /** Tika's canonical form of a type (alias resolved, parameters dropped); null when it isn't one. */
-    static MediaType canonical(String mimeType) {
-        MediaType type = mimeType == null ? null : MediaType.parse(mimeType.trim());
-        return type == null ? null : TYPES.normalize(type.getBaseType());
-    }
-
-    /** {@code mimeType} is one of {@code kinds} or a specialization of one (Tika's type hierarchy). */
-    private static boolean is(String mimeType, Set<MediaType> kinds) {
-        MediaType type = canonical(mimeType);
-        return type != null && kinds.stream().anyMatch(kind -> TYPES.isInstanceOf(type, kind));
-    }
+    private static final MimeTypeGroup NOT_CONVERTED = MimeTypeGroup.union(SVG, JXL);
 
     /** Conversions running at once (0 = half the CPU threads); the rest wait their turn. */
     @Value("${furrify.jxl.max-concurrent:0}")
@@ -137,12 +115,11 @@ public class JxlConverter {
 
     /** Whether files of this type are converted (raster images, also those needing a decoder first). */
     public static boolean isConvertible(String mimeType) {
-        MediaType type = canonical(mimeType);
-        return type != null && type.getType().equals("image") && !is(mimeType, NOT_CONVERTED);
+        return AttachmentMimeTypes.category(mimeType) == MimeCategory.IMAGE && !NOT_CONVERTED.contains(mimeType);
     }
 
     public static boolean isJpeg(String mimeType) {
-        return is(mimeType, JPEG);
+        return JPEG.contains(mimeType);
     }
 
     /**
@@ -193,7 +170,7 @@ public class JxlConverter {
         try {
             work = Files.createTempDirectory("jxl-");
             Path out = work.resolve("out.jxl");
-            if (is(mime, JPEG)) {
+            if (JPEG.contains(mime)) {
                 int components = jpegComponents(source.toPath());
                 if (components > 0 && components != 1 && components != 3) {
                     // CMYK/YCCK (4 channels): JPEG XL can only repack 1- or 3-channel JPEGs, and turning
@@ -206,7 +183,7 @@ public class JxlConverter {
                         "--num_threads=" + encoderThreads);
                 Path rebuilt = work.resolve("rebuilt.jpg");
                 run(djxl, out.toString(), rebuilt.toString(), "--num_threads=" + encoderThreads);
-                if (!sha256(source.toPath()).equals(sha256(rebuilt))) {
+                if (Files.mismatch(source.toPath(), rebuilt) != -1) {
                     log.warn("JPEG XL of {} does not rebuild the original JPEG byte for byte, keeping the original", source.getName());
                     return Optional.empty();
                 }
@@ -216,12 +193,12 @@ public class JxlConverter {
             // Every other format: lossless pixels. Formats cjxl can't read go through PNG/APNG first.
             Path input;
             List<Path> webpFrames = null;
-            if (is(mime, CJXL_INPUT)) {
+            if (CJXL_INPUT.contains(mime)) {
                 input = source.toPath();
-            } else if (is(mime, HEIF_INPUT)) {
+            } else if (HEIF.contains(mime)) {
                 input = work.resolve("decoded.png");
                 run(heifDec, source.getAbsolutePath(), input.toString());
-            } else if (is(mime, WEBP) && isAnimatedWebp(source.toPath())) {
+            } else if (WEBP.contains(mime) && isAnimatedWebp(source.toPath())) {
                 // ffmpeg can't decode animated WebP ("image data not found"): libwebp's own tools draw the frames
                 webpFrames = animatedWebpFrames(source.toPath(), work);
                 input = animatedWebpToApng(source.toPath(), webpFrames, work);
@@ -239,7 +216,7 @@ public class JxlConverter {
             } else {
                 expected = framePixelHashes(input, hashFormat);
             }
-            boolean animatable = is(mime, CJXL_INPUT) && (!is(mime, PNG) || isAnimatedPng(input)); // APNG is often typed image/png
+            boolean animatable = CJXL_INPUT.contains(mime) && (!PNG.contains(mime) || isAnimatedPng(input)); // APNG is often typed image/png
             List<String> actual;
             String retryReason = null;
             try {
@@ -254,7 +231,7 @@ public class JxlConverter {
                 }
             } catch (IOException e) {
                 String problem = String.valueOf(e.getMessage());
-                if (is(mime, PNG) && (problem.contains("after IEND") || hasBytesAfterIend(input))) {
+                if (PNG.contains(mime) && (problem.contains("after IEND") || hasBytesAfterIend(input))) {
                     // bytes after IEND (appended by some editors and hosts): not part of the image, browsers
                     // ignore them, cjxl refuses the whole file over them. The PNG is cut at the end of IEND,
                     // every chunk (ICC, EXIF, text, pixels) unchanged; the pixel check still applies. The file
@@ -267,7 +244,7 @@ public class JxlConverter {
                     log.debug("{}: bytes after the end of the PNG ignored", source.getName());
                     input = trimmed;
                     actual = encodeLossless(input, out, work, hashFormat);
-                } else if (problem.contains("iCCP") && is(mime, PNG)) {
+                } else if (problem.contains("iCCP") && PNG.contains(mime)) {
                     // a broken ICC profile chunk (a gray profile on a color image or the other way round, a
                     // truncated one): browsers ignore such a profile and show the pixels as they are, cjxl
                     // refuses the whole file over it. exiftool removes just that profile; the pixel check still applies.
@@ -416,7 +393,7 @@ public class JxlConverter {
      */
     public Set<String> embedMetadata(File source, File jxl, Map<String, Object> lostMetadata, String sourceMimeType) {
         if (lostMetadata == null || lostMetadata.isEmpty()) return Set.of();
-        boolean png = is(sourceMimeType, PNG);
+        boolean png = PNG.contains(sourceMimeType);
         try {
             List<String> write = new ArrayList<>(List.of(exiftool, "-q", "-m", "-overwrite_original", "-tagsFromFile", source.getAbsolutePath()));
             if (!png) {
@@ -471,7 +448,7 @@ public class JxlConverter {
         if (metadata.isEmpty()) {
             return Optional.empty();
         }
-        boolean png = is(mimeType, PNG);
+        boolean png = PNG.contains(mimeType);
         Map<String, Object> lost = new LinkedHashMap<>(metadata.get());
         lost.keySet().removeIf(key -> ENCODING_DETAILS.matcher(key).matches()
                 || (png && CARRIED_OVER_FROM_PNG.matcher(key).matches()));
@@ -788,17 +765,6 @@ public class JxlConverter {
         Path target = Files.createTempFile("converted-", "." + JXL_EXTENSION);
         Files.move(jxl, target, StandardCopyOption.REPLACE_EXISTING);
         return target.toFile();
-    }
-
-    public static String sha256(Path file) throws IOException {
-        try (InputStream in = Files.newInputStream(file)) {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] buffer = new byte[64 * 1024];
-            for (int n; (n = in.read(buffer)) > 0; ) digest.update(buffer, 0, n);
-            return HexFormat.of().formatHex(digest.digest());
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private static String abbreviate(String s) {

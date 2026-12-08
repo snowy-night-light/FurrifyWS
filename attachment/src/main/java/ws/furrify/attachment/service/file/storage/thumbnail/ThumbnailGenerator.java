@@ -22,6 +22,7 @@ import org.bytedeco.javacv.FFmpegFrameGrabber;
 import org.bytedeco.javacv.Frame;
 import org.bytedeco.javacv.Java2DFrameConverter;
 import ws.furrify.attachment.exception.AttachmentErrors;
+import ws.furrify.attachment.service.file.mime.MimeTypeGroup;
 import ws.furrify.core.exception.ServiceLogicException;
 
 import javax.imageio.ImageIO;
@@ -30,45 +31,25 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.util.Set;
+
+import static ws.furrify.attachment.service.file.mime.AttachmentMimeTypes.*;
 
 public class ThumbnailGenerator {
 
-    private final Set<String> SUPPORTED_VIDEO_TYPES = Set.of(
-            "video/mp4",
-            "video/webm",
-            "video/x-matroska", // .mkv
-            "video/quicktime",  // .mov
-            "video/x-msvideo",  // .avi
-            "video/x-flv",
-            "video/mpeg",
-            "video/ogg"
-    );
+    private static final MimeTypeGroup SUPPORTED_VIDEO_TYPES = MimeTypeGroup.of(
+            VIDEO_MP4, VIDEO_WEBM, VIDEO_MATROSKA, VIDEO_QUICKTIME, VIDEO_AVI, VIDEO_FLV, VIDEO_MPEG, VIDEO_OGG);
 
-    private final Set<String> SUPPORTED_IMAGE_TYPES = Set.of(
-            "image/png",
-            "image/jpeg",
-            "image/jpg",
-            "image/bmp",
-            "image/sgi",
-            "image/x-sgi",
-            "image/iff",
-            "image/x-iff",
-            "image/x-pcx",
-            "image/pcx",
-            "image/x-pict",
-            "image/pict",
+    private static final MimeTypeGroup SUPPORTED_IMAGE_TYPES = MimeTypeGroup.union(JPEG, PNG, GIF, WEBP, SVG).and(
+            IMAGE_BMP, IMAGE_TIFF,
+            "image/sgi", "image/x-sgi",
+            "image/iff", "image/x-iff",
+            "image/x-pcx", "image/pcx",
+            "image/x-pict", "image/pict",
             "image/vnd.adobe.photoshop",
             "image/icns",
             "image/x-tga",
-            "image/tiff",
             "image/vnd.wap.wbmp",
-            "image/vnd.ms-dds",
-            "image/webp",
-            "image/svg",
-            "image/svg+xml",
-            "image/gif"
-    );
+            "image/vnd.ms-dds");
 
     private final static short THUMBNAIL_WIDTH = 640;
     private final static short THUMBNAIL_HEIGHT = 480;

@@ -212,7 +212,7 @@ class JxlConverterTest {
         assertTrue(jpegConversion.jpegReconstructible());
         Path rebuilt = dir.resolve("rebuilt.jpg");
         converter.decodeFallback(jpegConversion.jxlFile().toPath(), rebuilt, true);
-        assertEquals(JxlConverter.sha256(jpeg.toPath()), JxlConverter.sha256(rebuilt), "the original JPEG is rebuilt byte for byte");
+        assertEquals(-1, Files.mismatch(jpeg.toPath(), rebuilt), "the original JPEG is rebuilt byte for byte");
 
         File png = dir.resolve("a.png").toFile();
         ImageIO.write(image, "png", png);
