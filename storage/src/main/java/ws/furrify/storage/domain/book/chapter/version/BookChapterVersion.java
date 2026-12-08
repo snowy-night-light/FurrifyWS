@@ -52,7 +52,13 @@ import org.hibernate.Length;
 @NoArgsConstructor(access = AccessLevel.PUBLIC)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class BookChapterVersion extends UserScopedEntity {
-    @Column(nullable = false)
+    /**
+     * 1 for the chapter's oldest content, counting up by {@link #contentUpdatedAt} (then creation, then id),
+     * so a historic version imported late still gets its place. Kept in order by
+     * {@code BookChapterVersionEntityService.renumberChapter}; updatable = false: written on insert and by
+     * that renumbering only, never by the merge of a (possibly stale) DTO.
+     */
+    @Column(nullable = false, updatable = false)
     @Min(1)
     @NotNull
     Integer chapterVersion;

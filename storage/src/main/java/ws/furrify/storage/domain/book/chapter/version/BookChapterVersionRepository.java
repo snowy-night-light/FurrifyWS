@@ -23,12 +23,13 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import ws.furrify.core.entity.BaseEntityRepository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface BookChapterVersionRepository extends BaseEntityRepository<BookChapterVersion> {
+public interface BookChapterVersionRepository extends BaseEntityRepository<BookChapterVersion>, BookChapterVersionRepositoryCustom {
 
     @Query("SELECT COALESCE(MAX(v.chapterVersion), 0) FROM BookChapterVersion v WHERE v.chapter.id = :chapterId")
     int findHighestChapterVersionByChapterId(@Param("chapterId") UUID chapterId);
@@ -40,6 +41,20 @@ public interface BookChapterVersionRepository extends BaseEntityRepository<BookC
      */
     @Query("SELECT v.wordCount FROM BookChapterVersion v WHERE v.chapter.id = :chapterId ORDER BY v.contentUpdatedAt DESC, v.chapterVersion DESC")
     List<Long> findLatestWordCountByChapterId(@Param("chapterId") UUID chapterId);
+
+    interface VersionNumber {
+        UUID getId();
+        UUID getChapterId();
+        Integer getChapterVersion();
+    }
+
+    /**
+     * These chapters' versions with their current numbers, each chapter's oldest content first (by
+     * contentUpdatedAt, then createdAt, then id): the order the numbers should follow. No content is loaded.
+     */
+    @Query("SELECT v.id AS id, v.chapter.id AS chapterId, v.chapterVersion AS chapterVersion FROM BookChapterVersion v"
+            + " WHERE v.chapter.id IN :chapterIds ORDER BY v.chapter.id, v.contentUpdatedAt, v.createdAt, v.id")
+    List<VersionNumber> findVersionsInContentOrder(@Param("chapterIds") Collection<UUID> chapterIds);
 
     @Query("SELECT v.wordCount FROM BookChapterVersion v WHERE v.id = :versionId")
     Optional<Long> findWordCountById(@Param("versionId") UUID versionId);
