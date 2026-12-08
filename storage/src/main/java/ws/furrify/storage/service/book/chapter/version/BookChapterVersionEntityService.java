@@ -63,6 +63,10 @@ public class BookChapterVersionEntityService extends BaseEntityCrudService<BookC
     @Transactional
     public BookChapterVersionDTO create(BookChapterVersionDTO dto) {
         BookChapterVersionDTO createdDto = super.create(dto);
+        if (createdDto.getChapter() != null && createdDto.getChapter().getId() != null) {
+            Integer number = renumberChapters(Set.of(createdDto.getChapter().getId())).get(createdDto.getId());
+            if (number != null) createdDto.setChapterVersion(number);
+        }
         asyncUtils.runAsyncAfterCommitNoTransaction(() -> {
             if (createdDto.getChapter() != null && createdDto.getChapter().getId() != null) {
                 this.bookChapterEntityService.updateChapterCurrentWordCountAsync(createdDto.getChapter().getId());
@@ -83,8 +87,18 @@ public class BookChapterVersionEntityService extends BaseEntityCrudService<BookC
         UUID previousChapterId = chapterChanged
                 ? this.findById(id).map(BookChapterVersionDTO::getChapter).map(BaseEntityDTO::getId).orElse(null)
                 : null;
+        boolean dateChanged = patchDto != null && patchDto.getContentUpdatedAt() != null && patchDto.getContentUpdatedAt().isPresent();
         BookChapterVersionDTO patchedDto = super.patchById(id, patchDto);
         UUID chapterId = patchedDto.getChapter() != null ? patchedDto.getChapter().getId() : null;
+
+        // new content can move contentUpdatedAt (BookChapterVersionProcessorService), so can the date itself
+        if ((contentChanged || dateChanged || chapterChanged) && chapterId != null) {
+            Set<UUID> chapters = new HashSet<>();
+            chapters.add(chapterId);
+            if (previousChapterId != null) chapters.add(previousChapterId);
+            Integer number = renumberChapters(chapters).get(id);
+            if (number != null) patchedDto.setChapterVersion(number);
+        }
 
         if (contentChanged || chapterChanged) {
             asyncUtils.runAsyncAfterCommitNoTransaction(() -> {
@@ -151,9 +165,17 @@ public class BookChapterVersionEntityService extends BaseEntityCrudService<BookC
                 .map(dtoMapper::toEntity)
                 .toList();
 
-        return entityRepository.saveAll(entities).stream()
+        List<BookChapterVersionDTO> created = entityRepository.saveAll(entities).stream()
                 .map(dtoMapper::toDto)
                 .toList();
+
+        // a historic version may be older than the ones already there: number the chapters by date again
+        Map<UUID, Integer> numbers = renumberChapters(chapterMap.keySet());
+        created.forEach(version -> {
+            Integer number = numbers.get(version.getId());
+            if (number != null) version.setChapterVersion(number);
+        });
+        return created;
     }
 
     @Override
@@ -165,6 +187,12 @@ public class BookChapterVersionEntityService extends BaseEntityCrudService<BookC
                 .filter(dto -> dto.getChapter() != null && dto.getChapter().getId() != null)
                 .map(dto -> dto.getChapter().getId())
                 .collect(Collectors.toSet());
+
+        Map<UUID, Integer> numbers = renumberChapters(affectedChapterIds);
+        patchedDtos.forEach(version -> {
+            Integer number = numbers.get(version.getId());
+            if (number != null) version.setChapterVersion(number);
+        });
 
         affectedChapterIds.forEach(chapterId ->
                 asyncUtils.runAsyncAfterCommitNoTransaction(() ->
@@ -198,10 +226,46 @@ public class BookChapterVersionEntityService extends BaseEntityCrudService<BookC
         UUID chapterId = version.getChapter().getId();
 
         Optional<BookChapterVersionDTO> result = super.handleDelete(id);
+        renumberChapters(Set.of(chapterId)); // no gap where it was
 
         asyncUtils.runAsyncAfterCommitNoTransaction(() -> this.bookChapterEntityService.updateChapterCurrentWordCountAsync(chapterId));
 
         return result;
+    }
+
+    /** Chapters per renumbering statement (keeps the IN list a sane size for big imports). */
+    private static final int RENUMBER_CHUNK = 500;
+
+    /**
+     * Number these chapters' versions 1, 2, ... by content date (oldest first; creation and id break ties),
+     * whatever order they were imported in. Per 500 chapters: one SELECT of ids and current numbers in that
+     * order (no content), the numbering in Java, one bulk UPDATE of only the versions whose number changed.
+     * Returns version id → number. Pending inserts and deletes are flushed before the SELECT (Hibernate's
+     * auto flush), so changes made in this transaction are included.
+     */
+    @Transactional
+    public Map<UUID, Integer> renumberChapters(Collection<UUID> chapterIds) {
+        Map<UUID, Integer> numbers = new HashMap<>();
+        List<UUID> ids = chapterIds.stream().filter(Objects::nonNull).distinct().toList();
+        for (int i = 0; i < ids.size(); i += RENUMBER_CHUNK) {
+            List<UUID> chunk = ids.subList(i, Math.min(i + RENUMBER_CHUNK, ids.size()));
+            Map<UUID, Integer> changed = new HashMap<>();
+            UUID chapter = null;
+            int number = 0;
+            for (BookChapterVersionRepository.VersionNumber version : bookChapterVersionRepository.findVersionsInContentOrder(chunk)) {
+                if (!version.getChapterId().equals(chapter)) {
+                    chapter = version.getChapterId();
+                    number = 0;
+                }
+                number++;
+                numbers.put(version.getId(), number);
+                if (!Integer.valueOf(number).equals(version.getChapterVersion())) {
+                    changed.put(version.getId(), number);
+                }
+            }
+            bookChapterVersionRepository.updateChapterVersions(changed);
+        }
+        return numbers;
     }
 
     @Transactional
