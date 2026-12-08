@@ -30,6 +30,7 @@ import ws.furrify.attachment.domain.file.AttachmentFile;
 import ws.furrify.attachment.domain.file.AttachmentFileRepository;
 import ws.furrify.attachment.domain.file.FileUploadStatus;
 import ws.furrify.attachment.service.file.jxl.JxlConverter;
+import ws.furrify.attachment.service.file.mime.AttachmentMimeTypes;
 import ws.furrify.attachment.service.file.storage.FileMassStorageStrategy;
 import ws.furrify.testcore.config.AuthorizationTestConfig;
 import ws.furrify.testcore.controller.BaseControllerTest;
@@ -92,7 +93,7 @@ public class JxlFallbackV1RestControllerIT extends BaseControllerTest {
         assumeTrue(onPath("cjxl") && onPath("djxl") && onPath("ffmpeg"), "JPEG XL tools not installed");
         File png = copyOfResource("/files/image/example.png", ".png");
         File jxl = jxlConverter.convert(png, "image/png").orElseThrow().jxlFile();
-        AttachmentFile file = save(JxlConverter.JXL_MIME_TYPE, jxl, null, "image/png");
+        AttachmentFile file = save(AttachmentMimeTypes.IMAGE_JXL, jxl, null, "image/png");
 
         byte[] body = fetch("/{id}/fallback", file.getId(), "image/png");
 

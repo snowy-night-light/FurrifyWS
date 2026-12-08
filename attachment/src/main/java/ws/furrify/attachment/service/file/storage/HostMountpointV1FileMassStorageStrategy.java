@@ -22,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.FileSystemUtils;
 import ws.furrify.attachment.exception.AttachmentErrors;
 import ws.furrify.attachment.service.file.jxl.JxlConverter;
+import ws.furrify.attachment.service.file.mime.AttachmentMimeTypes;
 import ws.furrify.attachment.service.file.storage.thumbnail.ThumbnailGenerator;
 import ws.furrify.attachment.service.file.storage.vo.UploadedFileReference;
 import ws.furrify.core.exception.ServiceLogicException;
@@ -98,7 +99,7 @@ public class HostMountpointV1FileMassStorageStrategy implements FileMassStorageS
     @Override
     public URI storeThumbnailJpeg(UUID id, File thumbnailJpeg) throws IOException {
         createDirectories(getDestinationDirectoryPath(id));
-        var converted = jxlConverter.convert(thumbnailJpeg, "image/jpeg");
+        var converted = jxlConverter.convert(thumbnailJpeg, AttachmentMimeTypes.IMAGE_JPEG);
         if (converted.isPresent()) {
             Path target = getDestinationDirectoryPath(id).resolve("thumbnail." + JxlConverter.JXL_EXTENSION);
             java.nio.file.Files.move(converted.get().jxlFile().toPath(), target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);

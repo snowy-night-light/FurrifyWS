@@ -23,6 +23,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import ws.furrify.attachment.domain.file.AttachmentFile;
 import ws.furrify.attachment.domain.file.AttachmentFileRepository;
+import ws.furrify.attachment.service.file.mime.AttachmentMimeTypes;
 import ws.furrify.attachment.service.file.storage.FileMassStorageStrategy;
 
 import java.io.FileNotFoundException;
@@ -79,7 +80,7 @@ public class JxlFallbackService {
             return Files.exists(stored) ? new Fallback(null, stored, file.getMimeType()) : null;
         }
         boolean jpeg = JxlConverter.isJpeg(file.getOriginalMimeType());
-        return new Fallback(decode(stored, jpeg), null, jpeg ? "image/jpeg" : "image/png");
+        return new Fallback(decode(stored, jpeg), null, jpeg ? AttachmentMimeTypes.IMAGE_JPEG : AttachmentMimeTypes.IMAGE_PNG);
     }
 
     /** Fallback of the attachment's thumbnail (the thumbnail JPEG); null when it has none. */
@@ -90,9 +91,9 @@ public class JxlFallbackService {
         if (thumbnail == null) return null;
         Path stored = storage.resolve(thumbnail);
         if (!stored.toString().endsWith("." + JxlConverter.JXL_EXTENSION)) {
-            return Files.exists(stored) ? new Fallback(null, stored, "image/jpeg") : null;
+            return Files.exists(stored) ? new Fallback(null, stored, AttachmentMimeTypes.IMAGE_JPEG) : null;
         }
-        return new Fallback(decode(stored, true), null, "image/jpeg");
+        return new Fallback(decode(stored, true), null, AttachmentMimeTypes.IMAGE_JPEG);
     }
 
     /** Decode a JPEG XL into its fallback format in a temporary folder and return the bytes. */

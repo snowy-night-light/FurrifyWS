@@ -36,7 +36,10 @@ import ws.furrify.attachment.dto.file.AttachmentFileDTO;
 import ws.furrify.attachment.dto.file.request.PatchAttachmentFileRequest;
 import ws.furrify.attachment.dto.file.vo.AttachmentFileHashDTO;
 import ws.furrify.attachment.exception.AttachmentErrors;
+import ws.furrify.attachment.service.file.flac.FlacConverter;
 import ws.furrify.attachment.service.file.jxl.JxlConverter;
+import ws.furrify.attachment.service.file.mime.AttachmentMimeTypes;
+import ws.furrify.attachment.service.file.mime.MimeCategory;
 import ws.furrify.attachment.service.file.storage.FileMassStorageStrategy;
 import ws.furrify.attachment.service.file.storage.vo.UploadedFileReference;
 import ws.furrify.core.exception.ServiceLogicException;
@@ -49,7 +52,7 @@ import java.nio.file.Files;
 import java.util.*;
 
 /**
- * Uploads: hashing, metadata, JPEG XL conversion and storing the file. That work runs outside any
+ * Uploads: hashing, metadata, JPEG XL (images) or FLAC (WAV) conversion and storing the file. That work runs outside any
  * transaction (it can take minutes); the database steps are calls to {@link AttachmentFileEntityService},
  * each its own short transaction through that bean's proxy.
  */
@@ -63,6 +66,7 @@ public class AttachmentFileProcessorService {
     private final FileMassStorageStrategy fileMassStorageStrategy;
     private final Tika tika;
     private final JxlConverter jxlConverter;
+    private final FlacConverter flacConverter;
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AttachmentFileDTO createWithFileUpload(AttachmentFileDTO dto, MultipartFile multipartFile) {
@@ -149,7 +153,7 @@ public class AttachmentFileProcessorService {
             }
             if (uploadedFileRef == null) {
                 String uploadedMimeType = dto.getMimeType();
-                converted = convertToJxl(dto, file);
+                converted = convertForStorage(dto, file);
                 File stored = converted != null ? converted : file;
                 fileSize = stored.length(); // before the file is moved into storage
                 uploadedFileRef = fileMassStorageStrategy.uploadFile(dto.getId(), stored, file, uploadedMimeType, replaceExisting);
@@ -198,18 +202,30 @@ public class AttachmentFileProcessorService {
     }
 
     /**
-     * Convert an image upload to JPEG XL: sets the stored format (image/jxl), remembers the
-     * uploaded one, adds the hash of the JPEG XL next to the original's and returns the file to
-     * store. Null (original stored) when the file isn't an image or the conversion didn't verify.
+     * Convert the upload into the format it is stored in, chosen by its type: images to JPEG XL, WAV to FLAC.
+     * Returns the file to store, or null when the upload is stored as it is (no conversion for its type, or
+     * the conversion didn't verify). A new kind of conversion is a new case here.
      */
-    private File convertToJxl(AttachmentFileDTO dto, File file) {
+    private File convertForStorage(AttachmentFileDTO dto, File file) {
         // a file replaced by a patch still carries the previous file's conversion fields
         dto.setOriginalMimeType(null);
         dto.setOriginalFileExtension(null);
         dto.setOriginalMetadata(null);
-        if (!JxlConverter.isConvertible(dto.getMimeType())) {
-            return null;
-        }
+
+        String mimeType = dto.getMimeType();
+        return switch (AttachmentMimeTypes.category(mimeType)) {
+            case IMAGE -> JxlConverter.isConvertible(mimeType) ? convertToJxl(dto, file) : null;
+            case AUDIO -> FlacConverter.isConvertible(mimeType) ? convertToFlac(dto, file) : null;
+            case VIDEO, TEXT, APPLICATION, OTHER -> null;
+        };
+    }
+
+    /**
+     * Convert an image upload to JPEG XL: sets the stored format (image/jxl), remembers the
+     * uploaded one, adds the hash of the JPEG XL next to the original's and returns the file to
+     * store. Null (original stored) when the conversion didn't verify.
+     */
+    private File convertToJxl(AttachmentFileDTO dto, File file) {
         // read before converting: JPEG XL doesn't carry every format's metadata over
         var metadata = jxlConverter.metadataLostInConversion(file, dto.getMimeType());
         var conversion = jxlConverter.convert(file, dto.getMimeType());
@@ -219,7 +235,7 @@ public class AttachmentFileProcessorService {
         File jxl = conversion.get().jxlFile();
         dto.setOriginalMimeType(dto.getMimeType());
         dto.setOriginalFileExtension(dto.getFileExtension());
-        dto.setMimeType(JxlConverter.JXL_MIME_TYPE);
+        dto.setMimeType(AttachmentMimeTypes.IMAGE_JXL);
         dto.setFileExtension(JxlConverter.JXL_EXTENSION);
         // what the JPEG XL can hold (as XMP) goes into it, before it is hashed; only the rest is kept here
         Map<String, Object> lost = metadata.<java.util.Map<String, Object>>map(LinkedHashMap::new).orElse(null);
@@ -227,13 +243,43 @@ public class AttachmentFileProcessorService {
             lost.keySet().removeAll(jxlConverter.embedMetadata(file, jxl, lost, dto.getOriginalMimeType()));
         }
         dto.setOriginalMetadata(lost == null || lost.isEmpty() ? null : lost);
-        List<AttachmentFileHashDTO> hashes = new ArrayList<>(dto.getFileHashes() != null ? dto.getFileHashes() : List.of());
-        for (AttachmentFileHashStrategy strategy : this.hashStrategies) {
-            hashes.add(new AttachmentFileHashDTO(strategy.getHashType(), strategy.calculateHash(jxl), AttachmentFileHashTarget.STORED));
-        }
-        dto.setFileHashes(hashes);
+        addStoredHashes(dto, jxl);
 
         return jxl;
+    }
+
+    /**
+     * Convert a WAV upload to FLAC: sets the stored format (audio/flac), remembers the uploaded one, adds the
+     * hash of the FLAC next to the original's and returns the file to store. When the FLAC doesn't hold the
+     * WAV's chunks as they are, the WAV's metadata is kept in the database. Null (original stored) when its
+     * samples can't be held by FLAC (floating point) or the conversion didn't verify.
+     */
+    private File convertToFlac(AttachmentFileDTO dto, File file) {
+        var conversion = flacConverter.convert(file, dto.getMimeType());
+        if (conversion.isEmpty()) {
+            return null; // FlacConverter logged why; the upload is stored as it is
+        }
+        File flac = conversion.get().flacFile();
+        dto.setOriginalMimeType(dto.getMimeType());
+        dto.setOriginalFileExtension(dto.getFileExtension());
+        dto.setMimeType(AttachmentMimeTypes.AUDIO_FLAC);
+        dto.setFileExtension(FlacConverter.FLAC_EXTENSION);
+        // a FLAC that rebuilds the WAV byte for byte holds all of its metadata
+        dto.setOriginalMetadata(conversion.get().wavReconstructible()
+                ? null
+                : flacConverter.metadataLostInConversion(file).orElse(null));
+        addStoredHashes(dto, flac);
+
+        return flac;
+    }
+
+    /** Add the hashes of the stored (converted) file next to those of the upload. */
+    private void addStoredHashes(AttachmentFileDTO dto, File stored) {
+        List<AttachmentFileHashDTO> hashes = new ArrayList<>(dto.getFileHashes() != null ? dto.getFileHashes() : List.of());
+        for (AttachmentFileHashStrategy strategy : this.hashStrategies) {
+            hashes.add(new AttachmentFileHashDTO(strategy.getHashType(), strategy.calculateHash(stored), AttachmentFileHashTarget.STORED));
+        }
+        dto.setFileHashes(hashes);
     }
 
     /** A linked duplicate is stored like the file it links to (format, original format, stored hashes). */
@@ -321,7 +367,7 @@ public class AttachmentFileProcessorService {
      * (text, documents) the name's extension stays, as the detected type is often only a generic one.
      */
     private static boolean contradictsImageType(String extension, String mimeType) {
-        if (mimeType == null || !mimeType.startsWith("image/")) return false;
+        if (AttachmentMimeTypes.category(mimeType) != MimeCategory.IMAGE) return false;
         try {
             List<String> extensions = MimeTypes.getDefaultMimeTypes().forName(mimeType).getExtensions();
             return !extensions.isEmpty() && extensions.stream().noneMatch(e -> e.equalsIgnoreCase("." + extension));
