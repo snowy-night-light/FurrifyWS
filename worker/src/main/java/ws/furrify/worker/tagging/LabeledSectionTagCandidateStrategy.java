@@ -115,11 +115,11 @@ final class LabeledSectionTagCandidateStrategy implements TagCandidateStrategy {
         }
         for (String tag : tags) {
             if (negative) {
-                findings.exclude(tag);
+                findings.excludeCandidate(tag);
             } else if (TagNegations.isNegated(tag)) {
-                findings.exclude(TagNegations.stripNegation(tag));
+                findings.excludeCandidate(TagNegations.stripNegation(tag));
             } else {
-                findings.add(tag, NAME, CONFIDENCE, true);
+                findings.addCandidate(tag, NAME, CONFIDENCE, true);
             }
         }
         return true;

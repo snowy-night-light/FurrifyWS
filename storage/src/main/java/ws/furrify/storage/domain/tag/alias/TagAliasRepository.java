@@ -19,6 +19,7 @@ package ws.furrify.storage.domain.tag.alias;
 
 import org.springframework.stereotype.Repository;
 import ws.furrify.core.entity.BaseEntityRepository;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.Modifying;
@@ -31,4 +32,12 @@ public interface TagAliasRepository extends BaseEntityRepository<TagAlias> {
     @Modifying
     @Query("DELETE FROM TagAlias a WHERE a.targetTag.id IN :tags")
     int deleteByTargetTags(@Param("tags") List<UUID> tags);
+
+    /** Fetches matching aliases with their target tags. */
+    @Query("SELECT a FROM TagAlias a JOIN FETCH a.targetTag WHERE a.ownerId = :ownerId AND a.normalizedAlias IN :names")
+    List<TagAlias> findByOwnerAndNormalizedAliases(@Param("ownerId") UUID ownerId, @Param("names") Collection<String> names);
+
+    /** Aliases are globally unique across users; eagerly fetches {@code targetTag}. */
+    @Query("SELECT a FROM TagAlias a JOIN FETCH a.targetTag WHERE a.alias = :alias")
+    java.util.Optional<TagAlias> findByAliasText(@Param("alias") String alias);
 }

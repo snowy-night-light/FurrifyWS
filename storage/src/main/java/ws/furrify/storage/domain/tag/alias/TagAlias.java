@@ -28,11 +28,15 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
+import ws.furrify.core.utils.TagNameNormalizer;
 import ws.furrify.core.entity.UserScopedEntity;
 import ws.furrify.storage.domain.tag.Tag;
 
 @Entity
-@Table(indexes = @Index(name = "idx_tag_alias_target_tag", columnList = "target_tag_id"))
+@Table(indexes = {
+        @Index(name = "idx_tag_alias_target_tag", columnList = "target_tag_id"),
+        @Index(name = "idx_tag_alias_normalized", columnList = "normalized_alias")
+})
 @Getter
 @Setter
 @ToString
@@ -46,6 +50,31 @@ public class TagAlias extends UserScopedEntity {
     @Column(unique = true, length = 64)
     @Size(max = 64)
     @NotBlank
-    @Pattern(regexp = "^[ _-]*[a-z0-9]+(?:[ _-]+[a-z0-9]+)*[ _-]*$")
+    @Pattern(regexp = "^[ _-]*[a-z0-9]+(?:(?:[ _-]+|[ _-]*/[ _-]*)[a-z0-9]+)*[ _-]*$")
     String alias;
+
+    /** Normalized form of {@link #alias}, kept in sync automatically. */
+    @Column(length = 64)
+    String normalizedAlias;
+
+    public void setAlias(String alias) {
+        this.alias = alias;
+        this.normalizedAlias = TagNameNormalizer.normalize(alias);
+    }
+
+    @Override
+    protected void onCreate() {
+        super.onCreate();
+        syncNormalizedAlias();
+    }
+
+    @Override
+    protected void onUpdate() {
+        super.onUpdate();
+        syncNormalizedAlias();
+    }
+
+    public void syncNormalizedAlias() {
+        this.normalizedAlias = TagNameNormalizer.normalize(alias);
+    }
 }

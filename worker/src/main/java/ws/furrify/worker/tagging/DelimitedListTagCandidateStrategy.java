@@ -60,7 +60,7 @@ final class DelimitedListTagCandidateStrategy implements TagCandidateStrategy {
                 continue;
             }
             for (String item : items) {
-                findings.add(item, NAME, CONFIDENCE, false);
+                findings.addCandidate(item, NAME, CONFIDENCE, false);
             }
         }
     }

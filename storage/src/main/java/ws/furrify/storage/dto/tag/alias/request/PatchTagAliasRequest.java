@@ -32,5 +32,5 @@ public class PatchTagAliasRequest implements BasePatchEntityRequest<TagAlias, Ta
 
     private JsonNullable<@NotNull EntityIdRequest> targetTag = JsonNullable.undefined();
 
-    private JsonNullable<@NotBlank @Pattern(regexp = "^[ _-]*[a-z0-9]+(?:[ _-]+[a-z0-9]+)*[ _-]*$") String> alias = JsonNullable.undefined();
+    private JsonNullable<@NotBlank @Pattern(regexp = "^[ _-]*[a-z0-9]+(?:(?:[ _-]+|[ _-]*/[ _-]*)[a-z0-9]+)*[ _-]*$") String> alias = JsonNullable.undefined();
 }

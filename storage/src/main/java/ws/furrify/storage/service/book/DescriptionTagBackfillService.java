@@ -22,14 +22,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import ws.furrify.storage.service.lock.JobLockServiceImpl;
-import ws.furrify.storage.service.tag.TagAliasEntityService;
-import ws.furrify.storage.service.tag.TagEntityService;
 
 import java.time.Duration;
 import java.util.function.IntUnaryOperator;
 
 /**
- * Backfills normalized tag/alias names and book description hashes in batches after startup.
+ * Backfills book description hashes in batches after startup.
  * Stops once nothing remains. Runs on one instance at a time via {@link JobLockServiceImpl}.
  */
 @Slf4j
@@ -40,26 +38,20 @@ public class DescriptionTagBackfillService {
     private static final Duration LEASE = Duration.ofMinutes(15);
     private static final int BATCH = 500;
 
-    private final TagEntityService tagEntityService;
-    private final TagAliasEntityService tagAliasEntityService;
     private final BookEntityService bookEntityService;
     private final JobLockServiceImpl jobLocks;
     private final boolean enabled;
     private final int maxBookBatchesPerRun;
 
-    private volatile boolean tagsDone;
     private volatile boolean booksDone;
 
     /**
      * {@code furrify.description-tags.backfill.enabled=false} pauses the job;
      * {@code max-book-batches} caps book batches (of 500) per 30 s run so task creation can keep up.
      */
-    public DescriptionTagBackfillService(TagEntityService tagEntityService, TagAliasEntityService tagAliasEntityService,
-                                         BookEntityService bookEntityService, JobLockServiceImpl jobLocks,
+    public DescriptionTagBackfillService(BookEntityService bookEntityService, JobLockServiceImpl jobLocks,
                                          @Value("${furrify.description-tags.backfill.enabled:true}") boolean enabled,
                                          @Value("${furrify.description-tags.backfill.max-book-batches:4}") int maxBookBatchesPerRun) {
-        this.tagEntityService = tagEntityService;
-        this.tagAliasEntityService = tagAliasEntityService;
         this.bookEntityService = bookEntityService;
         this.jobLocks = jobLocks;
         this.enabled = enabled;
@@ -69,18 +61,12 @@ public class DescriptionTagBackfillService {
 
     @Scheduled(initialDelay = 2 * 60 * 1000, fixedDelay = 30 * 1000)
     public void backfill() {
-        if (!enabled || (tagsDone && booksDone)) return;
+        if (!enabled || booksDone) return;
         jobLocks.runExclusively(JOB, LEASE, this::runBackfillBatches);
     }
 
     private void runBackfillBatches() {
         try {
-            if (!tagsDone) {
-                int tags = runBatchesUntilDone(tagEntityService::backfillNormalizedNames, Integer.MAX_VALUE);
-                int aliases = runBatchesUntilDone(tagAliasEntityService::backfillNormalizedAliases, Integer.MAX_VALUE);
-                if (tags + aliases > 0) log.info("Gave {} tags and {} aliases their normalized names", tags, aliases);
-                tagsDone = true;
-            }
             if (!booksDone) {
                 int books = runBatchesUntilDone(bookEntityService::backfillDescriptionHashes, maxBookBatchesPerRun);
                 if (books > 0) log.info("Gave {} books their description fingerprint; they wait for description tag tasks", books);

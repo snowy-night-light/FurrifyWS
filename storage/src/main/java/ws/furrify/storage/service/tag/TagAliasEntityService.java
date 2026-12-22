@@ -26,6 +26,11 @@ import ws.furrify.core.service.BaseEntityCrudService;
 import ws.furrify.storage.domain.tag.alias.TagAlias;
 import ws.furrify.storage.dto.tag.alias.TagAliasDTO;
 import ws.furrify.storage.dto.tag.alias.request.PatchTagAliasRequest;
+import org.springframework.transaction.annotation.Transactional;
+import ws.furrify.core.utils.AsyncUtils;
+import ws.furrify.core.utils.TagNameNormalizer;
+import ws.furrify.storage.service.book.BookDescriptionTagService;
+import java.util.List;
 
 import java.util.Map;
 import java.util.UUID;
@@ -34,11 +39,42 @@ import java.util.UUID;
 public class TagAliasEntityService extends BaseEntityCrudService<TagAlias, TagAliasDTO, PatchTagAliasRequest> {
 
     private final TagEntityService tagEntityService;
+    private final BookDescriptionTagService bookDescriptionTagService;
+    private final AsyncUtils asyncUtils;
 
     @Autowired
-    public TagAliasEntityService(BaseEntityRepository<TagAlias> entityRepository, BaseDTOMapper<TagAlias, TagAliasDTO, PatchTagAliasRequest> dtoMapper, @Lazy TagEntityService tagEntityService) {
+    public TagAliasEntityService(BaseEntityRepository<TagAlias> entityRepository, BaseDTOMapper<TagAlias, TagAliasDTO, PatchTagAliasRequest> dtoMapper, @Lazy TagEntityService tagEntityService,
+                                 @Lazy BookDescriptionTagService bookDescriptionTagService, AsyncUtils asyncUtils) {
         super(entityRepository, dtoMapper);
         this.tagEntityService = tagEntityService;
+        this.bookDescriptionTagService = bookDescriptionTagService;
+        this.asyncUtils = asyncUtils;
+    }
+
+    /** After commit, promotes matching description tag candidates to this alias's target tag. */
+    @Override
+    @Transactional
+    public TagAliasDTO create(TagAliasDTO dto) {
+        TagAliasDTO created = super.create(dto);
+        replaceCandidatesWithTagsAfterCommit(List.of(created));
+        return created;
+    }
+
+    @Override
+    @Transactional
+    public List<TagAliasDTO> createBulk(List<TagAliasDTO> dtos) {
+        List<TagAliasDTO> created = super.createBulk(dtos);
+        replaceCandidatesWithTagsAfterCommit(created);
+        return created;
+    }
+
+    private void replaceCandidatesWithTagsAfterCommit(List<TagAliasDTO> aliases) {
+        List<TagAliasDTO> created = List.copyOf(aliases);
+        asyncUtils.runAsyncAfterCommitNoTransaction(() -> created.forEach(alias -> {
+            if (alias.getTargetTag() != null) {
+                bookDescriptionTagService.replaceCandidateWithTags(alias.getOwnerId(), TagNameNormalizer.normalize(alias.getAlias()), List.of(alias.getTargetTag().getId()));
+            }
+        }));
     }
 
     @Override

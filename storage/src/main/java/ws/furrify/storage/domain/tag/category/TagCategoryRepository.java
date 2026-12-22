@@ -19,6 +19,7 @@ package ws.furrify.storage.domain.tag.category;
 
 import org.springframework.stereotype.Repository;
 import ws.furrify.core.entity.BaseEntityRepository;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -30,4 +31,11 @@ public interface TagCategoryRepository extends BaseEntityRepository<TagCategory>
     @Modifying
     @Query("DELETE FROM TagCategory c WHERE c.library.id = :library")
     int deleteByLibrary(@Param("library") UUID library);
+
+    /** Category names are globally unique across users. */
+    java.util.Optional<TagCategory> findByName(String name);
+
+    /** Returns library-scoped categories and the owner's global categories usable in the library. */
+    @Query("SELECT c FROM TagCategory c WHERE c.library.id = :library OR (c.library IS NULL AND c.ownerId = :ownerId) ORDER BY c.name")
+    List<TagCategory> findUsableInLibrary(@Param("ownerId") UUID ownerId, @Param("library") UUID library);
 }

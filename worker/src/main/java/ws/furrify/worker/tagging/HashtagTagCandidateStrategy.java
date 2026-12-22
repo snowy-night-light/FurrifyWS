@@ -47,7 +47,7 @@ final class HashtagTagCandidateStrategy implements TagCandidateStrategy {
                 if (tag.chars().noneMatch(Character::isLetter)) {
                     continue; // Skip numeric-only tags like #2023.
                 }
-                findings.add(tag, NAME, CONFIDENCE, true);
+                findings.addCandidate(tag, NAME, CONFIDENCE, true);
             }
         }
     }
