@@ -32,4 +32,5 @@ public class PatchLibraryRequest implements BasePatchEntityRequest<Library, Libr
     private JsonNullable<@NotBlank @Length(max = 120) String> title = JsonNullable.undefined();
     private JsonNullable<@NotNull Boolean> likesEnabled = JsonNullable.undefined();
     private JsonNullable<@NotNull Boolean> dislikesEnabled = JsonNullable.undefined();
+    private JsonNullable<@NotNull Boolean> tagDedupeEnabled = JsonNullable.undefined();
 }

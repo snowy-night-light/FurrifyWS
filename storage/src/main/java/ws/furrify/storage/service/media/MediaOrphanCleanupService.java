@@ -45,7 +45,7 @@ public class MediaOrphanCleanupService {
     static final Duration GRACE = Duration.ofHours(24);
     /**
      * Media a library removal unlinked ({@code released_at}) are kept this long, so the library can be
-     * imported again (a full FimFarchive import takes a day or more) and finds them by their source URL.
+     * imported again (a full archive import can take a day or more) and finds them by their source URL.
      */
     static final Duration RELEASED_GRACE = Duration.ofDays(7);
     private static final int BATCH = 500;

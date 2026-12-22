@@ -18,8 +18,6 @@
 package ws.furrify.storage.domain.source;
 
 import jakarta.persistence.Column;
-import jakarta.persistence.PreUpdate;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Index;
@@ -33,14 +31,13 @@ import ws.furrify.core.converters.StrategyDBConverter;
 import ws.furrify.core.entity.UserScopedEntity;
 import ws.furrify.storage.domain.source.strategy.SourceStrategy;
 
-import java.util.Map;
 import org.hibernate.Length;
+import java.util.Map;
 
 @Entity
 // strategy: lets specs like "sources.strategy = 'X' && sources.dataUrl = '...'" narrow to one strategy's sources
 @Table(indexes = {
-        @Index(name = "idx_source_strategy", columnList = "strategy"),
-        @Index(name = "idx_source_data_url", columnList = "data_url")
+        @Index(name = "idx_source_strategy", columnList = "strategy")
 })
 @Getter
 @Setter
@@ -58,12 +55,22 @@ public class Source extends UserScopedEntity {
      * with an index ({@code dataUrl = '...'}); a filter on {@code data.url} reads the JSON of every
      * row. A plain column rather than a database-generated one, so it works on every database.
      */
-    @Column(name = "data_url", length = Length.LONG32)
+    @Column(name = "data_url", length = Length.LONG32) // hash index created on PostgreSQL in PostgresBookSearchIndexes
     private String dataUrl;
 
-    @PrePersist
-    @PreUpdate
-    void syncDataUrl() {
+    @Override
+    protected void onCreate() {
+        super.onCreate();
+        syncDataUrl();
+    }
+
+    @Override
+    protected void onUpdate() {
+        super.onUpdate();
+        syncDataUrl();
+    }
+
+    private void syncDataUrl() {
         Object url = data == null ? null : data.get("url");
         dataUrl = url == null ? null : url.toString();
     }

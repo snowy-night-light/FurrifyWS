@@ -117,12 +117,13 @@ public class SourceV1RestControllerIT extends BaseCrudControllerTest<Source, Sou
     @Override
     @Test
     protected void testFindAll() {
+        String wanted = UUID.randomUUID().toString();
         Map<String, Object> data = new HashMap<>();
-        data.put("test", "test");
+        data.put("test", wanted);
         sourceRepository.save(Source.builder().strategy(new MockSourceStrategyImpl()).data(data).ownerId(AuthorizationTestConfig.MOCK_SUBJECT_ID).build());
         sourceRepository.save(Source.builder().strategy(new MockSourceStrategyImpl()).data(data).ownerId(AuthorizationTestConfig.MOCK_SUBJECT_ID).build());
 
-        Page<SourceDTO> sources = super.findAll(PageRequest.of(0, 10));
+        Page<SourceDTO> sources = super.findAll("data.test = '" + wanted + "'", PageRequest.of(0, 10));
 
         assertAll(() -> {
             assertNotNull(sources);

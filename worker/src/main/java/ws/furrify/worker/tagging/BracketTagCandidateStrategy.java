@@ -41,7 +41,7 @@ final class BracketTagCandidateStrategy implements TagCandidateStrategy {
             while (matcher.find()) {
                 String inside = TagListParser.trimEdgePunctuation(matcher.group(1));
                 if (TagListParser.looksLikeTag(inside, MAX_WORDS)) {
-                    findings.add(inside, NAME, CONFIDENCE, false);
+                    findings.addCandidate(inside, NAME, CONFIDENCE, false);
                 }
             }
         }

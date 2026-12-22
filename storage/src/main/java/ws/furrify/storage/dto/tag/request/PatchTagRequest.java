@@ -31,7 +31,7 @@ public class PatchTagRequest implements BasePatchEntityRequest<Tag, TagDTO> {
 
     private JsonNullable<EntityIdRequest> category = JsonNullable.undefined();
 
-    private JsonNullable<@NotBlank @Pattern(regexp = "^[ _-]*[a-z0-9]+(?:[ _-]+[a-z0-9]+)*[ _-]*$") String> name = JsonNullable.undefined();
+    private JsonNullable<@NotBlank @Pattern(regexp = "^[ _-]*[a-z0-9]+(?:(?:[ _-]+|[ _-]*/[ _-]*)[a-z0-9]+)*[ _-]*$") String> name = JsonNullable.undefined();
 
     private JsonNullable<EntityIdRequest> library = JsonNullable.undefined();
 }

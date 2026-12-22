@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:8082",
+      "url": "http://localhost:8081",
       "description": "Generated server url"
     }
   ],
@@ -38,6 +38,40 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PutBookWorkerTaskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/books/{id}/description-tags": {
+      "put": {
+        "tags": [
+          "book-v-1-rest-controller"
+        ],
+        "operationId": "BookV1RestController_updateDescriptionTags",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutBookDescriptionTagsRequest"
               }
             }
           },
@@ -109,6 +143,328 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TagDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tags/implications": {
+      "get": {
+        "tags": [
+          "tag-implication-v-1-rest-controller"
+        ],
+        "operationId": "TagImplicationV1RestController_getAllPaged",
+        "parameters": [
+          {
+            "name": "Furrify-Spec",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageable",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Pageable"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelTagImplicationDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tag-implication-v-1-rest-controller"
+        ],
+        "operationId": "TagImplicationV1RestController_save",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTagImplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagImplicationDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tags/implications/bulk": {
+      "post": {
+        "tags": [
+          "tag-implication-v-1-rest-controller"
+        ],
+        "operationId": "TagImplicationV1RestController_saveBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CreateTagImplicationRequest"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagImplicationDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tag-implication-v-1-rest-controller"
+        ],
+        "operationId": "TagImplicationV1RestController_deleteBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "tag-implication-v-1-rest-controller"
+        ],
+        "operationId": "TagImplicationV1RestController_patchBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/PatchTagImplicationRequest"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagImplicationDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tags/dedupe-decisions": {
+      "get": {
+        "tags": [
+          "tag-dedupe-decision-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeDecisionV1RestController_getAllPaged",
+        "parameters": [
+          {
+            "name": "Furrify-Spec",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageable",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Pageable"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelTagDedupeDecisionDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tag-dedupe-decision-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeDecisionV1RestController_save",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTagDedupeDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagDedupeDecisionDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tags/dedupe-decisions/bulk": {
+      "post": {
+        "tags": [
+          "tag-dedupe-decision-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeDecisionV1RestController_saveBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CreateTagDedupeDecisionRequest"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagDedupeDecisionDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tag-dedupe-decision-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeDecisionV1RestController_deleteBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "tag-dedupe-decision-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeDecisionV1RestController_patchBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/PatchTagDedupeDecisionRequest"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagDedupeDecisionDTO"
+                  }
                 }
               }
             }
@@ -1075,6 +1431,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LibraryDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/libraries/{libraryId}/tag-dedupe/decisions": {
+      "post": {
+        "tags": [
+          "tag-dedupe-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeV1RestController_recordDecisions",
+        "parameters": [
+          {
+            "name": "libraryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TagDedupeDecisionRequest"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
                 }
               }
             }
@@ -2105,6 +2506,190 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TagDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tags/implications/{id}": {
+      "get": {
+        "tags": [
+          "tag-implication-v-1-rest-controller"
+        ],
+        "operationId": "TagImplicationV1RestController_getById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagImplicationDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tag-implication-v-1-rest-controller"
+        ],
+        "operationId": "TagImplicationV1RestController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "tag-implication-v-1-rest-controller"
+        ],
+        "operationId": "TagImplicationV1RestController_patch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchTagImplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagImplicationDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tags/dedupe-decisions/{id}": {
+      "get": {
+        "tags": [
+          "tag-dedupe-decision-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeDecisionV1RestController_getById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagDedupeDecisionDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tag-dedupe-decision-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeDecisionV1RestController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "tag-dedupe-decision-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeDecisionV1RestController_patch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchTagDedupeDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagDedupeDecisionDTO"
                 }
               }
             }
@@ -3155,6 +3740,47 @@
         }
       }
     },
+    "/v1/libraries/{libraryId}/tag-dedupe/work": {
+      "get": {
+        "tags": [
+          "tag-dedupe-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeV1RestController_work",
+        "parameters": [
+          {
+            "name": "libraryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 300
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagDedupeWorkDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/libraries/{id}/statistics": {
       "get": {
         "tags": [
@@ -3186,6 +3812,36 @@
           }
         }
       }
+    },
+    "/v1/books/description-tags/candidates": {
+      "get": {
+        "tags": [
+          "book-v-1-rest-controller"
+        ],
+        "operationId": "BookV1RestController_descriptionTagCandidates",
+        "parameters": [
+          {
+            "name": "pageable",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Pageable"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelDescriptionTagCandidateCountDTO"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3206,6 +3862,42 @@
           }
         }
       },
+      "DescriptionTagCandidateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "raw": {
+            "type": "string"
+          },
+          "keepIfUnmatched": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PutBookDescriptionTagsRequest": {
+        "required": [
+          "processedDescriptionHash",
+          "taskId"
+        ],
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "processedDescriptionHash": {
+            "type": "string"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DescriptionTagCandidateRequest"
+            }
+          }
+        }
+      },
       "CreateTagRequest": {
         "required": [
           "category"
@@ -3216,7 +3908,7 @@
             "$ref": "#/components/schemas/EntityIdRequest"
           },
           "name": {
-            "pattern": "^[ _-]*[a-z0-9]+(?:[ _-]+[a-z0-9]+)*[ _-]*$",
+            "pattern": "^[ _-]*[a-z0-9]+(?:(?:[ _-]+|[ _-]*/[ _-]*)[a-z0-9]+)*[ _-]*$",
             "type": "string"
           },
           "library": {
@@ -3269,6 +3961,9 @@
             "type": "boolean"
           },
           "dislikesEnabled": {
+            "type": "boolean"
+          },
+          "tagDedupeEnabled": {
             "type": "boolean"
           },
           "scheduledForRemoval": {
@@ -3392,7 +4087,7 @@
             "format": "uuid"
           },
           "name": {
-            "pattern": "^[ _-]*[a-z0-9]+(?:[ _-]+[a-z0-9]+)*[ _-]*$",
+            "pattern": "^[ _-]*[a-z0-9]+(?:(?:[ _-]+|[ _-]*/[ _-]*)[a-z0-9]+)*[ _-]*$",
             "type": "string"
           },
           "aliases": {
@@ -3406,6 +4101,160 @@
           },
           "library": {
             "$ref": "#/components/schemas/LibraryDTO"
+          },
+          "createdFromDescription": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateTagImplicationRequest": {
+        "required": [
+          "broaderTag",
+          "narrowerTag"
+        ],
+        "type": "object",
+        "properties": {
+          "narrowerTag": {
+            "$ref": "#/components/schemas/EntityIdRequest"
+          },
+          "broaderTag": {
+            "$ref": "#/components/schemas/EntityIdRequest"
+          }
+        }
+      },
+      "TagImplicationDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "modifiedBy": {
+            "type": "string"
+          },
+          "modifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "narrowerTag": {
+            "$ref": "#/components/schemas/TagDTO"
+          },
+          "broaderTag": {
+            "$ref": "#/components/schemas/TagDTO"
+          }
+        }
+      },
+      "CreateTagDedupeDecisionRequest": {
+        "type": "object"
+      },
+      "TagDedupeDecisionDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "modifiedBy": {
+            "type": "string"
+          },
+          "modifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "libraryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": "string"
+          },
+          "tagId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tagName": {
+            "type": "string"
+          },
+          "suggestedName": {
+            "type": "string"
+          },
+          "otherTagNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "ALIAS",
+              "IMPLIES",
+              "RELATED",
+              "NO_MATCH"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "PENDING_REVIEW",
+              "APPROVED",
+              "REJECTED",
+              "NO_MATCH"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "format": "double"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "books": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "suggestedCategory": {
+            "type": "string"
+          },
+          "otherTagCategories": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -3441,7 +4290,7 @@
             "$ref": "#/components/schemas/EntityIdRequest"
           },
           "alias": {
-            "pattern": "^[ _-]*[a-z0-9]+(?:[ _-]+[a-z0-9]+)*[ _-]*$",
+            "pattern": "^[ _-]*[a-z0-9]+(?:(?:[ _-]+|[ _-]*/[ _-]*)[a-z0-9]+)*[ _-]*$",
             "type": "string"
           }
         }
@@ -3847,6 +4696,73 @@
           },
           "dislikesEnabled": {
             "type": "boolean"
+          },
+          "tagDedupeEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TagDedupeDecisionRequest": {
+        "required": [
+          "candidateName",
+          "verdict"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateName": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "tagId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "matchedName": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "ALIAS",
+              "IMPLIES",
+              "RELATED",
+              "NO_MATCH"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "format": "double"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "autoApply": {
+            "type": "boolean"
+          },
+          "suggestedName": {
+            "type": "string"
+          },
+          "otherTagNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "books": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "suggestedCategory": {
+            "type": "string"
+          },
+          "otherTagCategories": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -4220,6 +5136,38 @@
               "$ref": "#/components/schemas/TagDTO"
             }
           },
+          "descriptionTags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagDTO"
+            }
+          },
+          "descriptionTagCandidates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "impliedTags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagDTO"
+            }
+          },
+          "needsDescriptionTagExtraction": {
+            "type": "boolean"
+          },
+          "activeDescriptionTagTaskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "descriptionTagExtractionFailed": {
+            "type": "boolean"
+          },
+          "descriptionTagsExtractedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
           "artists": {
             "type": "array",
             "items": {
@@ -4396,11 +5344,58 @@
           },
           "name": {
             "minLength": 1,
-            "pattern": "^[ _-]*[a-z0-9]+(?:[ _-]+[a-z0-9]+)*[ _-]*$",
+            "pattern": "^[ _-]*[a-z0-9]+(?:(?:[ _-]+|[ _-]*/[ _-]*)[a-z0-9]+)*[ _-]*$",
             "type": "string"
           },
           "library": {
             "$ref": "#/components/schemas/EntityIdRequest"
+          }
+        }
+      },
+      "PatchTagImplicationRequest": {
+        "type": "object"
+      },
+      "PatchTagDedupeDecisionRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "PENDING_REVIEW",
+              "APPROVED",
+              "REJECTED",
+              "NO_MATCH"
+            ]
+          },
+          "tagId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "ALIAS",
+              "IMPLIES",
+              "RELATED",
+              "NO_MATCH"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "otherTagNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reversed": {
+            "type": "boolean"
           }
         }
       },
@@ -4430,7 +5425,7 @@
           },
           "alias": {
             "minLength": 1,
-            "pattern": "^[ _-]*[a-z0-9]+(?:[ _-]+[a-z0-9]+)*[ _-]*$",
+            "pattern": "^[ _-]*[a-z0-9]+(?:(?:[ _-]+|[ _-]*/[ _-]*)[a-z0-9]+)*[ _-]*$",
             "type": "string"
           }
         }
@@ -4529,6 +5524,9 @@
             "type": "boolean"
           },
           "dislikesEnabled": {
+            "type": "boolean"
+          },
+          "tagDedupeEnabled": {
             "type": "boolean"
           }
         }
@@ -4890,6 +5888,42 @@
           }
         }
       },
+      "PagedModelTagImplicationDTO": {
+        "required": [
+          "content",
+          "page"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagImplicationDTO"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "PagedModelTagDedupeDecisionDTO": {
+        "required": [
+          "content",
+          "page"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagDedupeDecisionDTO"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
       "PagedModelTagCategoryDTO": {
         "required": [
           "content",
@@ -4998,6 +6032,75 @@
           }
         }
       },
+      "Candidate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "books": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "TagDedupeWorkDTO": {
+        "type": "object",
+        "properties": {
+          "libraryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VocabularyTag"
+            }
+          },
+          "commonNames": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "VocabularyTag": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "normalizedName": {
+            "type": "string"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "category": {
+            "type": "string"
+          }
+        }
+      },
       "LibraryStatisticsDto": {
         "type": "object",
         "properties": {
@@ -5064,6 +6167,36 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BookDTO"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "DescriptionTagCandidateCountDTO": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "books": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PagedModelDescriptionTagCandidateCountDTO": {
+        "required": [
+          "content",
+          "page"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DescriptionTagCandidateCountDTO"
             }
           },
           "page": {

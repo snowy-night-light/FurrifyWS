@@ -93,7 +93,7 @@ public final class BookDescriptionTagExtractor {
         for (TagCandidateStrategy candidateStrategy : candidateStrategies) {
             candidateStrategy.collectCandidates(descriptionLines, collectedFindings);
         }
-        return collectedFindings.toCandidates(MAX_CANDIDATES);
+        return collectedFindings.getAcceptedCandidates(MAX_CANDIDATES);
     }
 
     private static Set<String> normalizeLabelKeys(Collection<String> rawValues) {
