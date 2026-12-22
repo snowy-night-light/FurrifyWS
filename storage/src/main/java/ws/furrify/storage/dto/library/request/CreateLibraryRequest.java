@@ -36,4 +36,6 @@ public class CreateLibraryRequest implements BaseCreateEntityRequest<Library, Li
     private Boolean likesEnabled;
     @NotNull
     private Boolean dislikesEnabled;
+    /** Defaults to false. */
+    private Boolean tagDedupeEnabled;
 }

@@ -27,6 +27,11 @@ spring:
       bulkhead:
         resilience4j:
           enabled: false
+  # Separate threads for @Scheduled jobs so one slow job cannot block the others
+  task:
+    scheduling:
+      pool:
+        size: 8
   application:
     name: 'furrify-storage-service'
   main:

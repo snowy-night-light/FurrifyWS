@@ -46,7 +46,11 @@ import org.hibernate.Length;
         @Index(name = "idx_book_owner_created", columnList = "owner_id, created_at"),
         // file-generation sweeps (every 60 s) over the whole table
         @Index(name = "idx_book_needs_generation", columnList = "needs_book_file_generation"),
-        @Index(name = "idx_book_active_worker_task", columnList = "active_worker_task_id")
+        @Index(name = "idx_book_active_worker_task", columnList = "active_worker_task_id"),
+        // Description tag scheduler and backfill queries
+        @Index(name = "idx_book_needs_description_tags", columnList = "needs_description_tag_extraction"),
+        @Index(name = "idx_book_active_description_tag_task", columnList = "active_description_tag_task_id"),
+        @Index(name = "idx_book_description_hash", columnList = "description_hash")
 })
 @EntityListeners(BookEntityListener.class)
 @Getter
@@ -97,6 +101,37 @@ public class Book extends UserScopedEntity {
             })
     @BatchSize(size = 50)
     List<Tag> tags;
+
+    /** Tags extracted from the description, kept separate from {@link #tags} and replaced on each run. */
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "book_description_tags", joinColumns = @JoinColumn(name = "book_id"), inverseJoinColumns = @JoinColumn(name = "tags_id"),
+            indexes = {
+                    @Index(name = "idx_book_description_tags_book", columnList = "book_id"),
+                    @Index(name = "idx_book_description_tags_tag", columnList = "tags_id")
+            })
+    @BatchSize(size = 50)
+    List<Tag> descriptionTags;
+
+    /** Broader tags implied by {@link #tags} and {@link #descriptionTags}; computed by {@code BookImpliedTagService}. */
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "book_implied_tags", joinColumns = @JoinColumn(name = "book_id"), inverseJoinColumns = @JoinColumn(name = "tags_id"),
+            indexes = {
+                    @Index(name = "idx_book_implied_tags_book", columnList = "book_id"),
+                    @Index(name = "idx_book_implied_tags_tag", columnList = "tags_id")
+            })
+    @BatchSize(size = 50)
+    List<Tag> impliedTags;
+
+    /** Normalized tag names found in the description that do not match an existing tag or alias yet. */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "book_description_tag_candidates", joinColumns = @JoinColumn(name = "book_id"),
+            indexes = {
+                    @Index(name = "idx_book_dtc_book", columnList = "book_id"),
+                    @Index(name = "idx_book_dtc_name", columnList = "name")
+            })
+    @Column(name = "name", length = 64)
+    @BatchSize(size = 50)
+    List<String> descriptionTagCandidates;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "book_artists", joinColumns = @JoinColumn(name = "book_id"), inverseJoinColumns = @JoinColumn(name = "artists_id"),
@@ -177,4 +212,28 @@ public class Book extends UserScopedEntity {
     @Column(nullable = false)
     @Builder.Default
     Boolean fileGenerationFailed = false;
+
+    /*
+     * Description tag extraction state. updatable = false: written only on insert (BookEntityListener)
+     * and by BookRepository bulk updates, never by DTO updates.
+     */
+
+    /** Hash of the description and short description used to detect changes. */
+    @Column(length = 64, updatable = false)
+    String descriptionHash;
+
+    @Column(updatable = false)
+    Boolean needsDescriptionTagExtraction;
+
+    @Column(updatable = false)
+    UUID activeDescriptionTagTaskId;
+
+    @Column(updatable = false)
+    Integer descriptionTagRetryCount;
+
+    @Column(updatable = false)
+    Boolean descriptionTagExtractionFailed;
+
+    @Column(updatable = false)
+    ZonedDateTime descriptionTagsExtractedAt;
 }

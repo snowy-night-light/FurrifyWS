@@ -23,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import ws.furrify.core.utils.AsyncUtils;
+import ws.furrify.core.utils.DescriptionHashUtils;
 import ws.furrify.openapi.gen.attachment.api.AttachmentFileV1RestControllerApiClient;
 
 import java.util.Set;
@@ -45,6 +46,11 @@ class BookEntityListener {
         if (book.getChaptersCount() == null) {
             book.setChaptersCount(0);
         }
+        // BookDescriptionTagService's scheduled job picks up books marked as needing extraction.
+        book.setDescriptionHash(DescriptionHashUtils.hash(book.getDescriptionHtml(), book.getShortDescriptionHtml()));
+        book.setNeedsDescriptionTagExtraction(DescriptionHashUtils.hasText(book.getDescriptionHtml(), book.getShortDescriptionHtml()));
+        book.setDescriptionTagRetryCount(0);
+        book.setDescriptionTagExtractionFailed(false);
     }
 
     /**

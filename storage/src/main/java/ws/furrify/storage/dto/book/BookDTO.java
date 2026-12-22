@@ -72,6 +72,14 @@ public class BookDTO extends UserScopedEntityDTO<Book> {
     private Integer chaptersCount;
 
     private List<TagDTO> tags;
+    private List<TagDTO> descriptionTags;
+    private List<String> descriptionTagCandidates;
+    private List<TagDTO> impliedTags;
+
+    private Boolean needsDescriptionTagExtraction;
+    private UUID activeDescriptionTagTaskId;
+    private Boolean descriptionTagExtractionFailed;
+    private ZonedDateTime descriptionTagsExtractedAt;
     private List<ArtistDTO> artists;
     private List<SourceDTO> sources;
 

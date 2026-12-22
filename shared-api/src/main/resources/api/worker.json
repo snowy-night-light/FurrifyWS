@@ -717,6 +717,662 @@
           }
         }
       }
+    },
+    "/v1/workers/user/books/description-tags/extractor": {
+      "get": {
+        "tags": [
+          "book-description-tag-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "BookDescriptionTagUserWorkerTaskV1RestController_getAllPaged",
+        "parameters": [
+          {
+            "name": "Furrify-Spec",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageable",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Pageable"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelBookDescriptionTagUserWorkerTaskDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "book-description-tag-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "BookDescriptionTagUserWorkerTaskV1RestController_save",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBookDescriptionTagUserWorkerTaskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookDescriptionTagUserWorkerTaskDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workers/user/books/description-tags/extractor/{id}/execute": {
+      "post": {
+        "tags": [
+          "book-description-tag-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "BookDescriptionTagUserWorkerTaskV1RestController_triggerExecution",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/workers/user/books/description-tags/extractor/{id}/cancel": {
+      "post": {
+        "tags": [
+          "book-description-tag-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "BookDescriptionTagUserWorkerTaskV1RestController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/workers/user/books/description-tags/extractor/cancel/bulk": {
+      "post": {
+        "tags": [
+          "book-description-tag-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "BookDescriptionTagUserWorkerTaskV1RestController_cancelBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/workers/user/books/description-tags/extractor/bulk": {
+      "post": {
+        "tags": [
+          "book-description-tag-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "BookDescriptionTagUserWorkerTaskV1RestController_saveBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CreateBookDescriptionTagUserWorkerTaskRequest"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookDescriptionTagUserWorkerTaskDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "book-description-tag-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "BookDescriptionTagUserWorkerTaskV1RestController_deleteBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "book-description-tag-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "BookDescriptionTagUserWorkerTaskV1RestController_patchBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/PatchBookDescriptionTagUserWorkerTaskRequest"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookDescriptionTagUserWorkerTaskDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workers/user/books/description-tags/extractor/{id}": {
+      "get": {
+        "tags": [
+          "book-description-tag-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "BookDescriptionTagUserWorkerTaskV1RestController_getById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookDescriptionTagUserWorkerTaskDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "book-description-tag-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "BookDescriptionTagUserWorkerTaskV1RestController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "book-description-tag-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "BookDescriptionTagUserWorkerTaskV1RestController_patch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchBookDescriptionTagUserWorkerTaskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookDescriptionTagUserWorkerTaskDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workers/user/tags/dedupe": {
+      "get": {
+        "tags": [
+          "tag-dedupe-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeUserWorkerTaskV1RestController_getAllPaged",
+        "parameters": [
+          {
+            "name": "Furrify-Spec",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageable",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Pageable"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelTagDedupeUserWorkerTaskDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tag-dedupe-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeUserWorkerTaskV1RestController_save",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTagDedupeUserWorkerTaskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagDedupeUserWorkerTaskDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workers/user/tags/dedupe/{id}/execute": {
+      "post": {
+        "tags": [
+          "tag-dedupe-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeUserWorkerTaskV1RestController_triggerExecution",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/workers/user/tags/dedupe/{id}/cancel": {
+      "post": {
+        "tags": [
+          "tag-dedupe-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeUserWorkerTaskV1RestController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/workers/user/tags/dedupe/cancel/bulk": {
+      "post": {
+        "tags": [
+          "tag-dedupe-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeUserWorkerTaskV1RestController_cancelBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/workers/user/tags/dedupe/bulk": {
+      "post": {
+        "tags": [
+          "tag-dedupe-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeUserWorkerTaskV1RestController_saveBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CreateTagDedupeUserWorkerTaskRequest"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagDedupeUserWorkerTaskDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tag-dedupe-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeUserWorkerTaskV1RestController_deleteBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "tag-dedupe-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeUserWorkerTaskV1RestController_patchBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/PatchTagDedupeUserWorkerTaskRequest"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagDedupeUserWorkerTaskDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workers/user/tags/dedupe/{id}": {
+      "get": {
+        "tags": [
+          "tag-dedupe-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeUserWorkerTaskV1RestController_getById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagDedupeUserWorkerTaskDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tag-dedupe-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeUserWorkerTaskV1RestController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "tag-dedupe-user-worker-task-v-1-rest-controller"
+        ],
+        "operationId": "TagDedupeUserWorkerTaskV1RestController_patch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchTagDedupeUserWorkerTaskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagDedupeUserWorkerTaskDTO"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -871,6 +1527,40 @@
           }
         }
       },
+      "CreateBookDescriptionTagUserWorkerTaskRequest": {
+        "required": [
+          "sourceBookReferenceId",
+          "startAt"
+        ],
+        "type": "object",
+        "properties": {
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sourceBookReferenceId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "CreateTagDedupeUserWorkerTaskRequest": {
+        "required": [
+          "sourceLibraryReferenceId",
+          "startAt"
+        ],
+        "type": "object",
+        "properties": {
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sourceLibraryReferenceId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "BookFileUserWorkerTaskDTO": {
         "type": "object",
         "properties": {
@@ -947,6 +1637,163 @@
           }
         }
       },
+      "BookDescriptionTagUserWorkerTaskDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "modifiedBy": {
+            "type": "string"
+          },
+          "modifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "log": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkStatus"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "launchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceBookReferenceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "processedDescriptionHash": {
+            "type": "string"
+          },
+          "candidateCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "TagDedupeUserWorkerTaskDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "modifiedBy": {
+            "type": "string"
+          },
+          "modifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "log": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkStatus"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "launchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceLibraryReferenceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidatesChecked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "aliasesApplied": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sentToReview": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "PatchPluginImportUserWorkerTaskRequest": {
         "type": "object",
         "properties": {
@@ -957,6 +1804,24 @@
         }
       },
       "PatchBookFileUserWorkerTaskRequest": {
+        "type": "object",
+        "properties": {
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PatchBookDescriptionTagUserWorkerTaskRequest": {
+        "type": "object",
+        "properties": {
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PatchTagDedupeUserWorkerTaskRequest": {
         "type": "object",
         "properties": {
           "startAt": {
@@ -1059,6 +1924,42 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BookFileUserWorkerTaskDTO"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "PagedModelBookDescriptionTagUserWorkerTaskDTO": {
+        "required": [
+          "content",
+          "page"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookDescriptionTagUserWorkerTaskDTO"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "PagedModelTagDedupeUserWorkerTaskDTO": {
+        "required": [
+          "content",
+          "page"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagDedupeUserWorkerTaskDTO"
             }
           },
           "page": {

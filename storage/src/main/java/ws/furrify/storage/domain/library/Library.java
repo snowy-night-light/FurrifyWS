@@ -80,6 +80,12 @@ public class Library extends UserScopedEntity {
     @Column(nullable = false)
     Boolean dislikesEnabled = false;
 
+    /** Whether the worker's LLM tag dedupe task may turn this library's description tag candidates into aliases. */
+    @Builder.Default
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("false")
+    Boolean tagDedupeEnabled = false;
+
     @Builder.Default
     @ColumnDefault("false")
     @Column(nullable = false)

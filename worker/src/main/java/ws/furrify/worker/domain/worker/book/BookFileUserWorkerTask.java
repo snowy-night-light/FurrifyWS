@@ -32,7 +32,9 @@ import java.util.UUID;
 @Table(indexes = {
         @Index(name = "idx_bfuwt_status_created", columnList = "status, created_at"),
         @Index(name = "idx_bfuwt_status_launch", columnList = "status, launch_id"),
-        @Index(name = "idx_bfuwt_owner", columnList = "owner_id")
+        @Index(name = "idx_bfuwt_owner", columnList = "owner_id"),
+        // Used to count and fetch recently finished tasks per owner and status.
+        @Index(name = "idx_bfuwt_owner_status_finished", columnList = "owner_id, status, finished_at")
 })
 @Getter
 @Setter
