@@ -49,6 +49,8 @@ import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static ws.furrify.core.utils.FeignErrorUtils.isServiceUnavailable;
+import static ws.furrify.core.utils.FeignErrorUtils.rootCauseMessage;
 import static ws.furrify.worker.domain.worker.WorkStatus.IN_PROGRESS;
 
 @Service
@@ -340,35 +342,5 @@ public class BookFileUserWorkerTaskEntityService extends UserWorkerTaskBaseEntit
 
     @Override
     protected void onTaskCancelledOnShutdown(BookFileUserWorkerTaskDTO task) {
-    }
-
-    /**
-     * Returns true when the exception chain indicates the downstream service is transiently
-     * unavailable (circuit open or no load-balancer instance), so the task can be silently
-     * rescheduled instead of marked as FAILED.
-     */
-    private static boolean isServiceUnavailable(Throwable t) {
-        Throwable cause = t;
-        while (cause != null) {
-            if (cause instanceof io.github.resilience4j.circuitbreaker.CallNotPermittedException) {
-                return true;
-            }
-            if (cause instanceof feign.FeignException.ServiceUnavailable) {
-                return true;
-            }
-            if (cause instanceof feign.RetryableException) {
-                return true;
-            }
-            cause = cause.getCause();
-        }
-        return false;
-    }
-
-    private static String rootCauseMessage(Throwable t) {
-        Throwable cause = t;
-        while (cause.getCause() != null) {
-            cause = cause.getCause();
-        }
-        return cause.getMessage();
     }
 }

@@ -30,6 +30,6 @@ public class CreateTagAliasRequest implements BaseCreateEntityRequest<TagAlias, 
     @NotNull
     private EntityIdRequest targetTag;
 
-    @Pattern(regexp = "^[ _-]*[a-z0-9]+(?:[ _-]+[a-z0-9]+)*[ _-]*$")
+    @Pattern(regexp = "^[ _-]*[a-z0-9]+(?:(?:[ _-]+|[ _-]*/[ _-]*)[a-z0-9]+)*[ _-]*$")
     private String alias;
 }

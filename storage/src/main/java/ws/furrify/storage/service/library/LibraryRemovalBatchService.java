@@ -36,7 +36,10 @@ import ws.furrify.storage.domain.post.PostRepository;
 import ws.furrify.storage.domain.source.SourceRepository;
 import ws.furrify.storage.domain.tag.TagRepository;
 import ws.furrify.storage.domain.tag.alias.TagAliasRepository;
+import ws.furrify.storage.domain.tag.implication.TagImplicationRepository;
 import ws.furrify.storage.domain.tag.category.TagCategoryRepository;
+import ws.furrify.storage.service.book.BookDescriptionTagService;
+import ws.furrify.storage.domain.tag.dedupe.TagDedupeDecisionRepository;
 import ws.furrify.storage.service.book.BookFileGenerationService;
 
 import java.time.Duration;
@@ -85,13 +88,19 @@ public class LibraryRemovalBatchService {
     private final MediaRepository media;
     private final AsyncUtils asyncUtils;
     private final BookFileGenerationService bookFileGeneration;
+    private final BookDescriptionTagService bookDescriptionTags;
+    private final TagDedupeDecisionRepository tagDedupeDecisions;
+    private final TagImplicationRepository tagImplications;
 
     public LibraryRemovalBatchService(LibraryRepository libraries, BookRepository books, BookChapterRepository chapters,
                                       BookChapterVersionRepository versions, PostRepository posts,
                                       CollectionRepository collections, TagRepository tags, TagAliasRepository tagAliases,
                                       TagCategoryRepository tagCategories, ArtistRepository artists,
                                       SourceRepository sources, MediaRepository media, AsyncUtils asyncUtils,
-                                      @Lazy BookFileGenerationService bookFileGeneration) {
+                                      @Lazy BookFileGenerationService bookFileGeneration,
+                                      @Lazy BookDescriptionTagService bookDescriptionTags,
+                                      TagDedupeDecisionRepository tagDedupeDecisions,
+                                      TagImplicationRepository tagImplications) {
         this.libraries = libraries;
         this.books = books;
         this.chapters = chapters;
@@ -106,6 +115,9 @@ public class LibraryRemovalBatchService {
         this.media = media;
         this.asyncUtils = asyncUtils;
         this.bookFileGeneration = bookFileGeneration;
+        this.bookDescriptionTags = bookDescriptionTags;
+        this.tagImplications = tagImplications;
+        this.tagDedupeDecisions = tagDedupeDecisions;
     }
 
     /** Thrown inside a batch when another instance holds the library's removal lease now: the batch rolls back. */
@@ -115,22 +127,19 @@ public class LibraryRemovalBatchService {
         }
     }
 
-    /** Mark a clear of {@code parts} and take its lease; false when the library is being deleted or cleared. */
     @Transactional
-    public boolean markContentRemoval(UUID libraryId, Set<LibraryContent> parts) {
+    public boolean tryMarkContentRemovalAndTakeLease(UUID libraryId, Set<LibraryContent> parts) {
         List<String> names = parts.stream().map(Enum::name).sorted().toList();
         return libraries.markContentRemoval(libraryId, names, ZonedDateTime.now(), ME) > 0;
     }
 
-    /** Mark the library for deletion; false when it was marked already. */
     @Transactional
-    public boolean markScheduledForRemoval(UUID libraryId) {
+    public boolean tryMarkScheduledForRemoval(UUID libraryId) {
         return libraries.markScheduledForRemoval(libraryId) > 0;
     }
 
-    /** Take the library's removal lease for this instance: true when nobody holds it (or it ran out). */
     @Transactional
-    public boolean claim(UUID libraryId) {
+    public boolean tryClaimRemovalLease(UUID libraryId) {
         ZonedDateTime now = ZonedDateTime.now();
         return libraries.claimRemoval(libraryId, now, now.minus(LEASE_TIMEOUT), ME) > 0;
     }
@@ -140,9 +149,8 @@ public class LibraryRemovalBatchService {
         if (!libraryIds.isEmpty()) libraries.refreshRemovalLeases(libraryIds, ZonedDateTime.now(), ME);
     }
 
-    /** A finished clear: no marker, no lease. */
     @Transactional
-    public void unmarkContentRemoval(UUID libraryId) {
+    public void unmarkContentRemovalAndReleaseLease(UUID libraryId) {
         libraries.unmarkContentRemoval(libraryId, ME);
     }
 
@@ -151,9 +159,8 @@ public class LibraryRemovalBatchService {
         return libraries.findRemovalState(libraryId);
     }
 
-    /** Removals nobody works on: their lease ran out. */
     @Transactional(readOnly = true)
-    public List<LibraryRemovalState> unfinishedRemovals() {
+    public List<LibraryRemovalState> findRemovalsWithExpiredLease() {
         return libraries.findUnfinishedRemovals(ZonedDateTime.now().minus(LEASE_TIMEOUT));
     }
 
@@ -177,6 +184,11 @@ public class LibraryRemovalBatchService {
             }
             List<UUID> removed = List.copyOf(ids);
             asyncUtils.runAfterCommitNoTransaction(() -> bookFileGeneration.forgetRemovedBooks(removed, tasksByOwner));
+            Map<UUID, List<UUID>> descriptionTasksByOwner = new HashMap<>();
+            for (BookRepository.BookDescriptionTagTaskProjection task : books.findActiveDescriptionTagTasks(ids)) {
+                descriptionTasksByOwner.computeIfAbsent(task.getOwnerId(), k -> new ArrayList<>()).add(task.getActiveDescriptionTagTaskId());
+            }
+            asyncUtils.runAfterCommitNoTransaction(() -> bookDescriptionTags.forgetRemovedBooks(removed, descriptionTasksByOwner));
 
             Set<UUID> sourceIds = new HashSet<>(books.findSourceIdsOfBooks(ids));
             media.releaseMediaOfBooks(ids, ZonedDateTime.now());
@@ -217,9 +229,12 @@ public class LibraryRemovalBatchService {
     public int removeTags(UUID libraryId, int batch) {
         return removeBatch(libraryId, tags.findIdsByLibrary(libraryId, Limit.of(batch)), ids -> {
             unlink(books.findLinkedToTags(ids), Book::getTags, ids);
+            unlink(books.findLinkedToDescriptionTags(ids), Book::getDescriptionTags, ids);
+            unlink(books.findLinkedToImpliedTags(ids), Book::getImpliedTags, ids);
             unlink(posts.findLinkedToTags(ids), Post::getTags, ids);
             books.flush();
             tagAliases.deleteByTargetTags(ids);
+            tagImplications.deleteByTags(ids);
             tags.deleteByIds(ids);
         });
     }
@@ -228,6 +243,7 @@ public class LibraryRemovalBatchService {
     @Transactional
     public int removeTagCategories(UUID libraryId) {
         fence(libraryId);
+        tagDedupeDecisions.deleteByLibrary(libraryId);
         return tagCategories.deleteByLibrary(libraryId);
     }
 

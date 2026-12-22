@@ -18,14 +18,12 @@
 package ws.furrify.storage.service.book;
 
 import feign.FeignException;
-import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import lombok.extern.slf4j.Slf4j;
 import org.openapitools.model.BookFileUserWorkerTaskDTO;
 import org.openapitools.model.CreateBookFileUserWorkerTaskRequest;
 import org.openapitools.model.Pageable;
 import org.openapitools.model.WorkStatus;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -46,6 +44,9 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.stream.Collectors;
+
+import static ws.furrify.core.utils.FeignErrorUtils.isCircuitBreakerOpen;
+import static ws.furrify.core.utils.FeignErrorUtils.unwrapCause;
 
 @Service
 @Slf4j
@@ -275,25 +276,6 @@ public class BookFileGenerationService {
         } finally {
             SecurityContextUtils.clearFeignClientSecurityContext();
         }
-    }
-
-    private static boolean isCircuitBreakerOpen(Throwable t) {
-        Throwable cause = t;
-        while (cause != null) {
-            if (cause instanceof CallNotPermittedException) {
-                return true;
-            }
-            cause = cause.getCause();
-        }
-        return false;
-    }
-
-    private static Throwable unwrapCause(Throwable t) {
-        Throwable cause = t;
-        while (cause instanceof NoFallbackAvailableException && cause.getCause() != null) {
-            cause = cause.getCause();
-        }
-        return cause != null ? cause : t;
     }
 
     @Transactional

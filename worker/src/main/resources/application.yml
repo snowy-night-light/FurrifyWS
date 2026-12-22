@@ -112,3 +112,28 @@ furrify:
       book:
         max-concurrent: ${FURRIFY_WORKER_TASKS_BOOK_MAX_CONCURRENT:1}
         enabled: ${FURRIFY_WORKER_TASKS_BOOK_ENABLED:true}
+      description-tags:
+        max-concurrent: ${FURRIFY_WORKER_TASKS_DESCRIPTION_TAGS_MAX_CONCURRENT:2}
+        enabled: ${FURRIFY_WORKER_TASKS_DESCRIPTION_TAGS_ENABLED:true}
+        # Comma-separated additions to the built-in lists in DescriptionTagExtractor
+        extra-labels: ${FURRIFY_WORKER_TASKS_DESCRIPTION_TAGS_EXTRA_LABELS:}
+        extra-negative-labels: ${FURRIFY_WORKER_TASKS_DESCRIPTION_TAGS_EXTRA_NEGATIVE_LABELS:}
+        extra-ignored: ${FURRIFY_WORKER_TASKS_DESCRIPTION_TAGS_EXTRA_IGNORED:}
+      tag-dedupe:
+        enabled: ${FURRIFY_WORKER_TASKS_TAG_DEDUPE_ENABLED:true}
+        max-concurrent: ${FURRIFY_WORKER_TASKS_TAG_DEDUPE_MAX_CONCURRENT:1}
+        # Ollama server URL (e.g. http://localhost:11434); empty disables tag dedupe
+        ollama-url: ${FURRIFY_OLLAMA_URL:}
+        chat-model: ${FURRIFY_OLLAMA_CHAT_MODEL:gemma4:12b-it-qat}
+        embed-model: ${FURRIFY_OLLAMA_EMBED_MODEL:bge-m3}
+        # Sends "think": false for faster responses on thinking models; disable if unsupported
+        disable-thinking: ${FURRIFY_OLLAMA_DISABLE_THINKING:true}
+        timeout-seconds: ${FURRIFY_OLLAMA_TIMEOUT_SECONDS:120}
+        candidates-per-run: ${FURRIFY_WORKER_TASKS_TAG_DEDUPE_CANDIDATES_PER_RUN:300}
+        min-spelling-similarity: 0.8
+        min-embedding-similarity: ${FURRIFY_WORKER_TASKS_TAG_DEDUPE_MIN_EMBEDDING_SIMILARITY:0.8}
+        shortlist-size: 5
+        questions-per-name: 3
+        auto-apply-confidence: ${FURRIFY_WORKER_TASKS_TAG_DEDUPE_AUTO_APPLY_CONFIDENCE:0.8}
+        # Matches below this confidence are discarded instead of queued for review
+        review-min-confidence: ${FURRIFY_WORKER_TASKS_TAG_DEDUPE_REVIEW_MIN_CONFIDENCE:0.7}

@@ -81,7 +81,7 @@ public class LibraryContentRemovalService {
         if (parts == null || parts.isEmpty()) return;
         Set<LibraryContent> what = EnumSet.copyOf(parts);
         // marker and lease in one statement: no other request or instance can start a removal in between
-        if (!batches.markContentRemoval(libraryId, what)) {
+        if (!batches.tryMarkContentRemovalAndTakeLease(libraryId, what)) {
             Optional<LibraryRemovalState> state = batches.state(libraryId);
             if (state.isPresent() && state.get().isScheduledForRemoval()) {
                 throw new ConflictException("Library " + libraryId + " is being deleted.");
@@ -99,8 +99,8 @@ public class LibraryContentRemovalService {
      * already requested is refused with 409; a new one starts as soon as the running clear is done.
      */
     public void deleteAsync(UUID libraryId) {
-        boolean alreadyMarked = !batches.markScheduledForRemoval(libraryId);
-        if (batches.claim(libraryId)) {
+        boolean alreadyMarked = !batches.tryMarkScheduledForRemoval(libraryId);
+        if (batches.tryClaimRemovalLease(libraryId)) {
             run(libraryId, Set.of(), true);
             return;
         }
@@ -127,14 +127,14 @@ public class LibraryContentRemovalService {
         }
         List<LibraryRemovalState> unfinished;
         try {
-            unfinished = batches.unfinishedRemovals();
+            unfinished = batches.findRemovalsWithExpiredLease();
         } catch (RuntimeException e) {
             log.warn("[Library removal] Could not look for unfinished removals: {}", e.getMessage());
             return;
         }
         for (LibraryRemovalState state : unfinished) {
             UUID libraryId = state.getId();
-            if (running.contains(libraryId) || !batches.claim(libraryId)) continue;
+            if (running.contains(libraryId) || !batches.tryClaimRemovalLease(libraryId)) continue;
             boolean deletion = state.isScheduledForRemoval();
             Set<LibraryContent> parts = deletion ? Set.of() : parseParts(state.getContentRemoval());
             log.info("[Library removal] {}: taking over the unfinished {}", libraryId, deletion ? "deletion" : "removal of " + parts);
@@ -179,7 +179,7 @@ public class LibraryContentRemovalService {
             unmarkClear(libraryId);
             // the library was marked for deletion while this clear ran: delete it now
             try {
-                if (batches.state(libraryId).map(LibraryRemovalState::isScheduledForRemoval).orElse(false) && batches.claim(libraryId)) {
+                if (batches.state(libraryId).map(LibraryRemovalState::isScheduledForRemoval).orElse(false) && batches.tryClaimRemovalLease(libraryId)) {
                     run(libraryId, Set.of(), true);
                 }
             } catch (RuntimeException e) {
@@ -191,7 +191,7 @@ public class LibraryContentRemovalService {
 
     private void unmarkClear(UUID libraryId) {
         try {
-            batches.unmarkContentRemoval(libraryId);
+            batches.unmarkContentRemovalAndReleaseLease(libraryId);
         } catch (RuntimeException e) {
             log.warn("[Library removal] {}: could not clear the removal marker: {}", libraryId, e.getMessage());
         }

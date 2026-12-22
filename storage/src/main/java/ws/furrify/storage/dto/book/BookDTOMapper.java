@@ -20,6 +20,7 @@ package ws.furrify.storage.dto.book;
 import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 import ws.furrify.core.entity.dto.BaseDTOMapper;
 import ws.furrify.core.model.CycleAvoidingMappingContext;
 import ws.furrify.storage.domain.book.Book;
@@ -39,4 +40,20 @@ public interface BookDTOMapper extends BaseDTOMapper<Book, BookDTO, PatchBookReq
     @Override
     @Mapping(target = "chapters", ignore = true)
     BookDTO toDto(Book entity, @Context CycleAvoidingMappingContext context);
+
+    // Extraction state is managed by the backend and must not be set from DTOs.
+    @Override
+    @Mapping(target = "needsDescriptionTagExtraction", ignore = true)
+    @Mapping(target = "activeDescriptionTagTaskId", ignore = true)
+    @Mapping(target = "descriptionTagExtractionFailed", ignore = true)
+    @Mapping(target = "descriptionTagsExtractedAt", ignore = true)
+    Book toEntity(BookDTO dto, @Context CycleAvoidingMappingContext context);
+
+    @Override
+    @Mapping(target = "needsDescriptionTagExtraction", ignore = true)
+    @Mapping(target = "activeDescriptionTagTaskId", ignore = true)
+    @Mapping(target = "descriptionTagExtractionFailed", ignore = true)
+    @Mapping(target = "descriptionTagsExtractedAt", ignore = true)
+    @Mapping(target = "impliedTags", ignore = true)
+    void putEntity(@MappingTarget Book source, BookDTO putDto, @Context CycleAvoidingMappingContext context);
 }

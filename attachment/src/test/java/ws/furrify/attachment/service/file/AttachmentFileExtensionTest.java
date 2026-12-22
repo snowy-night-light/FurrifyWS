@@ -28,7 +28,7 @@ class AttachmentFileExtensionTest {
         assertEquals("png", AttachmentFileProcessorService.fileExtension("cover.png", "image/png"));
         assertEquals("jpeg", AttachmentFileProcessorService.fileExtension("photo.jpeg", "image/jpeg"));
         assertEquals("md", AttachmentFileProcessorService.fileExtension("notes.md", "text/plain"), "only images follow their content");
-        assertEquals("zip", AttachmentFileProcessorService.fileExtension("fimfarchive-20260915.zip", "application/zip"));
+        assertEquals("zip", AttachmentFileProcessorService.fileExtension("archive-20260915.zip", "application/zip"));
     }
 
     @Test

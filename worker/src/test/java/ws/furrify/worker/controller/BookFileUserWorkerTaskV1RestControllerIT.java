@@ -236,6 +236,7 @@ public class BookFileUserWorkerTaskV1RestControllerIT extends BaseCrudController
 
         BookFileUserWorkerTask updatedTask = bookFileUserWorkerTaskRepository.findById(task.getId()).get();
         assertEquals(WorkStatus.CANCELLED, updatedTask.getStatus());
+        assertNotNull(updatedTask.getFinishedAt(), "Cancelled tasks should set finishedAt");
     }
 
     @Test

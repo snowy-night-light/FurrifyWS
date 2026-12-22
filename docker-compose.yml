@@ -68,8 +68,6 @@ services:
     depends_on:
       eureka:
         condition: service_started
-      tmp-cleaner:
-        condition: service_completed_successfully
 
   storage:
     image: furrify-storage:latest
@@ -86,6 +84,10 @@ services:
       DB_PASSWORD: ${STORAGE_DB_PASSWORD:-postgres}
       # false pauses the hourly removal of unreferenced media, e.g. while a library's books are deleted and imported again
       FURRIFY_MEDIA_ORPHAN_CLEANUP_ENABLED: ${STORAGE_MEDIA_ORPHAN_CLEANUP:-true}
+      # false pauses background backfill of description hashes and normalized tag names
+      FURRIFY_DESCRIPTION_TAGS_BACKFILL_ENABLED: ${STORAGE_DESCRIPTION_TAGS_BACKFILL:-true}
+      # false stops creating hourly tag dedupe tasks
+      FURRIFY_TAG_DEDUPE_ENABLED: ${STORAGE_TAG_DEDUPE:-true}
     ports:
       - "8081:8081"
     volumes:
@@ -98,8 +100,6 @@ services:
     depends_on:
       eureka:
         condition: service_started
-      tmp-cleaner:
-        condition: service_completed_successfully
 
   worker:
     image: furrify-worker:latest
@@ -116,6 +116,22 @@ services:
       DB_PASSWORD: ${WORKER_DB_PASSWORD:-postgres}
       # false pauses book file (HTML/EPUB) generation, e.g. during a large import: its tasks stay queued and run once it's true again
       FURRIFY_WORKER_TASKS_BOOK_ENABLED: ${WORKER_BOOK_FILE_GENERATION:-true}
+      # false pauses description tag extraction; queued tasks resume when re-enabled
+      FURRIFY_WORKER_TASKS_DESCRIPTION_TAGS_ENABLED: ${WORKER_DESCRIPTION_TAGS:-true}
+      # Comma-separated additions to the built-in English tag extraction lists:
+      # Labels introducing tags (e.g. tagi,ostrzeżenia,zawiera; trailing "s" is optional)
+      FURRIFY_WORKER_TASKS_DESCRIPTION_TAGS_EXTRA_LABELS: ${WORKER_DESCRIPTION_TAGS_EXTRA_LABELS:-}
+      # Labels introducing excluded tags (e.g. nie zawiera,bez)
+      FURRIFY_WORKER_TASKS_DESCRIPTION_TAGS_EXTRA_NEGATIVE_LABELS: ${WORKER_DESCRIPTION_TAGS_EXTRA_NEGATIVE_LABELS:-}
+      # Non-tag filler entries to ignore inside tag lists (e.g. itd,i więcej,inne)
+      FURRIFY_WORKER_TASKS_DESCRIPTION_TAGS_EXTRA_IGNORED: ${WORKER_DESCRIPTION_TAGS_EXTRA_IGNORED:-}
+      # --- Tag dedupe (Ollama compares extracted tag names against existing tags) ---
+      # false pauses queued tag dedupe tasks (use STORAGE_TAG_DEDUPE to stop creating new ones)
+      FURRIFY_WORKER_TASKS_TAG_DEDUPE_ENABLED: ${WORKER_TAG_DEDUPE:-true}
+      # Ollama server URL (e.g. http://desktop:11434); empty disables tag dedupe.
+      # Requires: ollama pull gemma4:12b-it-qat && ollama pull bge-m3
+      FURRIFY_OLLAMA_URL: ${WORKER_OLLAMA_URL:-}
+      # See worker application.yml for models, concurrency, timeouts, and thresholds.
     ports:
       - "8051:8051"
     volumes:
@@ -129,8 +145,6 @@ services:
     depends_on:
       eureka:
         condition: service_started
-      tmp-cleaner:
-        condition: service_completed_successfully
 
 volumes:
   attachment_data:
