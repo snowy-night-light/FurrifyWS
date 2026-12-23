@@ -1439,14 +1439,7 @@
             "type": "string"
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "NOT_STARTED",
-              "IN_PROGRESS",
-              "COMPLETED",
-              "FAILED",
-              "CANCELLED"
-            ]
+            "$ref": "#/components/schemas/WorkStatus"
           },
           "startAt": {
             "type": "string",
@@ -1481,6 +1474,16 @@
             "format": "int32"
           }
         }
+      },
+      "WorkStatus": {
+        "type": "string",
+        "enum": [
+          "NOT_STARTED",
+          "IN_PROGRESS",
+          "COMPLETED",
+          "FAILED",
+          "CANCELLED"
+        ]
       },
       "CreatePluginImportUserWorkerTaskRequest": {
         "required": [
@@ -1562,14 +1565,7 @@
             "type": "string"
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "NOT_STARTED",
-              "IN_PROGRESS",
-              "COMPLETED",
-              "FAILED",
-              "CANCELLED"
-            ]
+            "$ref": "#/components/schemas/WorkStatus"
           },
           "startAt": {
             "type": "string",
@@ -1674,14 +1670,7 @@
             "type": "string"
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "NOT_STARTED",
-              "IN_PROGRESS",
-              "COMPLETED",
-              "FAILED",
-              "CANCELLED"
-            ]
+            "$ref": "#/components/schemas/WorkStatus"
           },
           "startAt": {
             "type": "string",
@@ -1774,14 +1763,7 @@
             "type": "string"
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "NOT_STARTED",
-              "IN_PROGRESS",
-              "COMPLETED",
-              "FAILED",
-              "CANCELLED"
-            ]
+            "$ref": "#/components/schemas/WorkStatus"
           },
           "startAt": {
             "type": "string",
