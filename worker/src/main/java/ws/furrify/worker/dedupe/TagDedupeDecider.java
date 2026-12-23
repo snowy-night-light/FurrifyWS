@@ -58,7 +58,7 @@ public final class TagDedupeDecider {
         }
         for (TagShortlistEntry entry : shortlist) {
             if (TagNameSimilarity.hasSameCanonicalSpelling(candidate.name(), entry.matchedName())) {
-                return new TagDedupeDecision(candidate.name(), candidate.books(), entry.tag().id(), "ALIAS", 1.0,
+                return new TagDedupeDecision(candidate.name(), candidate.books(), entry.tag().id(), TagDedupeDecision.VERDICT_ALIAS, 1.0,
                         "the same name written differently (spacing, plural or order)", true);
             }
         }
@@ -103,14 +103,14 @@ public final class TagDedupeDecider {
                         reason = reason + " (asked the other way round, it said " + again.verdict().name().toLowerCase() + ")";
                     }
                 }
-                return new TagDedupeDecision(candidate.name(), candidate.books(), entry.tag().id(), "ALIAS",
+                return new TagDedupeDecision(candidate.name(), candidate.books(), entry.tag().id(), TagDedupeDecision.VERDICT_ALIAS,
                         answer.confidence(), reason, auto);
             }
             if (verdict == TagMatchVerdict.IMPLIES && (implies == null || answer.confidence() > implies.confidence())) {
                 // Only auto-apply IMPLIES when the candidate has more words; equal/shorter pairs are often synonyms or abbreviations.
                 boolean auto = answer.confidence() >= autoApplyConfidence
                         && wordCount(candidate.name()) > wordCount(entry.matchedName());
-                implies = new TagDedupeDecision(candidate.name(), candidate.books(), entry.tag().id(), "IMPLIES",
+                implies = new TagDedupeDecision(candidate.name(), candidate.books(), entry.tag().id(), TagDedupeDecision.VERDICT_IMPLIES,
                         answer.confidence(), reason, auto);
             }
         }
@@ -173,12 +173,12 @@ public final class TagDedupeDecider {
         for (String name : cleaned.names()) {
             List<TagShortlistEntry> shortlist = shortlistOf.apply(name);
             TagDedupeDecision same = decide(new DescriptionTagCandidate(name, original.books()), shortlist);
-            if ("ALIAS".equals(same.verdict()) && same.autoApply()) {
+            if (TagDedupeDecision.VERDICT_ALIAS.equals(same.verdict()) && same.autoApply()) {
                 shortlist.stream().map(TagShortlistEntry::tag).filter(tag -> tag.id().equals(same.tagId())).findFirst()
                         .ifPresent(tag -> existing.putIfAbsent(tag.id(), tag.normalizedName()));
             } else {
                 missing.add(name);
-                mayExist |= "ALIAS".equals(same.verdict());
+                mayExist |= TagDedupeDecision.VERDICT_ALIAS.equals(same.verdict());
             }
         }
         if (existing.isEmpty()) {
@@ -187,7 +187,7 @@ public final class TagDedupeDecider {
         UUID first = existing.keySet().iterator().next();
         List<String> others = new ArrayList<>(existing.values().stream().skip(1).toList());
         others.addAll(missing);
-        return new TagDedupeDecision(original.name(), original.books(), first, "IMPLIES", 1.0,
+        return new TagDedupeDecision(original.name(), original.books(), first, TagDedupeDecision.VERDICT_IMPLIES, 1.0,
                 "names several tags: " + String.join(", ", cleaned.names()), cleaned.sure() && !mayExist,
                 TagNameCleaner.trimSurroundingWords(original.name(), cleaned.names()), List.copyOf(others));
     }

@@ -33,6 +33,10 @@ import java.util.UUID;
 public record TagDedupeDecision(String candidateName, long books, UUID tagId, String verdict, double confidence,
                                 String reason, boolean autoApply, String suggestedName, List<String> otherTagNames, Map<String, String> otherTagCategories, String suggestedCategory) {
 
+    public static final String VERDICT_ALIAS = "ALIAS";
+    public static final String VERDICT_IMPLIES = "IMPLIES";
+    public static final String VERDICT_NO_MATCH = "NO_MATCH";
+
     public TagDedupeDecision(String candidateName, long books, UUID tagId, String verdict, double confidence,
                              String reason, boolean autoApply, String suggestedName, List<String> otherTagNames) {
         this(candidateName, books, tagId, verdict, confidence, reason, autoApply, suggestedName, otherTagNames, Map.of(), null);
@@ -47,6 +51,6 @@ public record TagDedupeDecision(String candidateName, long books, UUID tagId, St
     }
 
     public static TagDedupeDecision noMatch(DescriptionTagCandidate candidate, String reason) {
-        return new TagDedupeDecision(candidate.name(), candidate.books(), null, "NO_MATCH", 0, reason, false);
+        return new TagDedupeDecision(candidate.name(), candidate.books(), null, VERDICT_NO_MATCH, 0, reason, false);
     }
 }
