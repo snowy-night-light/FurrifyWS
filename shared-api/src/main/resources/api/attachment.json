@@ -328,12 +328,7 @@
             "type": "string"
           },
           "uploadStatus": {
-            "type": "string",
-            "enum": [
-              "NOT_UPLOADED",
-              "CORRUPTED",
-              "UPLOADED"
-            ]
+            "$ref": "#/components/schemas/FileUploadStatus"
           },
           "fileSize": {
             "type": "integer",
@@ -368,22 +363,36 @@
         "type": "object",
         "properties": {
           "type": {
-            "type": "string",
-            "enum": [
-              "SHA256"
-            ]
+            "$ref": "#/components/schemas/AttachmentFileHashType"
           },
           "hash": {
             "type": "string"
           },
           "target": {
-            "type": "string",
-            "enum": [
-              "ORIGINAL",
-              "STORED"
-            ]
+            "$ref": "#/components/schemas/AttachmentFileHashTarget"
           }
         }
+      },
+      "AttachmentFileHashTarget": {
+        "type": "string",
+        "enum": [
+          "ORIGINAL",
+          "STORED"
+        ]
+      },
+      "AttachmentFileHashType": {
+        "type": "string",
+        "enum": [
+          "SHA256"
+        ]
+      },
+      "FileUploadStatus": {
+        "type": "string",
+        "enum": [
+          "NOT_UPLOADED",
+          "CORRUPTED",
+          "UPLOADED"
+        ]
       },
       "PatchAttachmentFileRequest": {
         "type": "object",

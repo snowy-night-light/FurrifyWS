@@ -118,6 +118,10 @@ public final class TagNameSimilarity {
             normA += a[i] * a[i];
             normB += b[i] * b[i];
         }
-        return normA == 0 || normB == 0 ? 0 : dot / (Math.sqrt(normA) * Math.sqrt(normB));
+        if (normA == 0 || normB == 0) {
+            return 0;
+        }
+        // Clamp to [-1, 1] because sqrt(normA) * sqrt(normB) can round slightly below dot on identical vectors.
+        return Math.clamp(dot / (Math.sqrt(normA) * Math.sqrt(normB)), -1.0, 1.0);
     }
 }

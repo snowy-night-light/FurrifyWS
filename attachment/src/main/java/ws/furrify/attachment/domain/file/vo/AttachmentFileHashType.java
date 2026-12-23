@@ -17,6 +17,9 @@
  */
 package ws.furrify.attachment.domain.file.vo;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(enumAsRef = true)
 public enum AttachmentFileHashType {
     SHA256
 }
