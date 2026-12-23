@@ -142,9 +142,13 @@ public abstract class UserWorkerTaskBaseEntityService<ENTITY extends UserWorkerT
                 }
             }
         }
-        if (task.getLog() != null && task.getLog().length() > MAX_LEN) {
-            task.setLog(task.getLog().substring(task.getLog().length() - MAX_LEN));
+        if (task.getLog() != null && task.getLog().length() > getMaxLogLength()) {
+            task.setLog(task.getLog().substring(task.getLog().length() - getMaxLogLength()));
         }
+    }
+
+    protected int getMaxLogLength() {
+        return 10000;
     }
 
     protected void failTask(DTO task, String errorMessage) {
@@ -330,6 +334,7 @@ public abstract class UserWorkerTaskBaseEntityService<ENTITY extends UserWorkerT
         }
         
         task.setStatus(WorkStatus.CANCELLED);
+        task.setFinishedAt(ZonedDateTime.now());
         this.internalPutById(id, task);
     }
 

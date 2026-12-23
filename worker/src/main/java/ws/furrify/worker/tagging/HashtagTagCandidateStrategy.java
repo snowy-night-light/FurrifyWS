@@ -17,6 +17,9 @@
  */
 package ws.furrify.worker.tagging;
 
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -30,13 +33,27 @@ import java.util.regex.Pattern;
  *     <li>Ignored: {@code #2023} (no letters), {@code foo#bar}, or URL fragments like {@code /#top}</li>
  * </ul>
  */
+@Component
+@Order(2)
 final class HashtagTagCandidateStrategy implements TagCandidateStrategy {
-
-    static final String NAME = "hashtag";
-    private static final double CONFIDENCE = 0.8;
 
     // Matches #tags not preceded by word chars, &, #, or /.
     private static final Pattern HASHTAG = Pattern.compile("(?<![\\p{L}\\p{N}_&#/])#([\\p{L}\\p{N}_][\\p{L}\\p{N}_\\-]{0,63})");
+
+    @Override
+    public String name() {
+        return "hashtag";
+    }
+
+    @Override
+    public double confidence() {
+        return 0.8;
+    }
+
+    @Override
+    public boolean keepIfUnmatched() {
+        return true;
+    }
 
     @Override
     public void collectCandidates(List<String> lines, TagCandidateFindings findings) {
@@ -47,7 +64,7 @@ final class HashtagTagCandidateStrategy implements TagCandidateStrategy {
                 if (tag.chars().noneMatch(Character::isLetter)) {
                     continue; // Skip numeric-only tags like #2023.
                 }
-                findings.addCandidate(tag, NAME, CONFIDENCE, true);
+                findings.addCandidate(tag, this);
             }
         }
     }

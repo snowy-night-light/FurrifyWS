@@ -22,5 +22,11 @@ import java.util.List;
 /** Strategy for finding tag candidates in plain-text description lines. */
 interface TagCandidateStrategy {
 
+    String name();
+
+    double confidence();
+
+    boolean keepIfUnmatched();
+
     void collectCandidates(List<String> lines, TagCandidateFindings findings);
 }

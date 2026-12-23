@@ -21,25 +21,26 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import ws.furrify.worker.tagging.BookDescriptionTagExtractor;
+import ws.furrify.worker.tagging.DescriptionTagExtractorSettings;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Builds the {@link BookDescriptionTagExtractor} bean. Comma-separated properties
+ * Builds the {@link DescriptionTagExtractorSettings} bean. Comma-separated properties
  * {@code furrify.worker.tasks.description-tags.extra-labels}, {@code .extra-negative-labels},
- * and {@code .extra-ignored} extend its default lists.
+ * and {@code .extra-ignored} extend the default lists on {@link BookDescriptionTagExtractor}.
  */
 @Configuration
 class DescriptionTagExtractorConfig {
 
     @Bean
-    BookDescriptionTagExtractor descriptionTagExtractor(
+    DescriptionTagExtractorSettings descriptionTagExtractorSettings(
             @Value("${furrify.worker.tasks.description-tags.extra-labels:}") List<String> extraLabels,
             @Value("${furrify.worker.tasks.description-tags.extra-negative-labels:}") List<String> extraNegativeLabels,
             @Value("${furrify.worker.tasks.description-tags.extra-ignored:}") List<String> extraIgnored) {
-        return new BookDescriptionTagExtractor(
+        return DescriptionTagExtractorSettings.of(
                 mergeWithDefaults(BookDescriptionTagExtractor.DEFAULT_LABELS, extraLabels),
                 mergeWithDefaults(BookDescriptionTagExtractor.DEFAULT_NEGATIVE_LABELS, extraNegativeLabels),
                 mergeWithDefaults(BookDescriptionTagExtractor.DEFAULT_IGNORED, extraIgnored));

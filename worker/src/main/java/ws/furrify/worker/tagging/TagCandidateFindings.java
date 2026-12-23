@@ -48,7 +48,7 @@ final class TagCandidateFindings {
      * Skips blank, negated, code-like, and ignored names; splits off a leading or trailing pairing
      * code into its own candidate; and merges duplicate names via {@link TagCandidate#merge}.
      */
-    void addCandidate(String rawText, String strategyName, double confidence, boolean keepIfUnmatched) {
+    void addCandidate(String rawText, TagCandidateStrategy strategy) {
         if (rawText == null || TagNegations.isNegated(rawText)) {
             return;
         }
@@ -58,7 +58,8 @@ final class TagCandidateFindings {
         }
         for (String candidateName : splitEdgePairingCode(normalizedName)) {
             if (isValidCandidateName(candidateName)) {
-                TagCandidate candidate = new TagCandidate(candidateName, rawText, strategyName, confidence, keepIfUnmatched);
+                TagCandidate candidate = new TagCandidate(
+                        candidateName, rawText, strategy.name(), strategy.confidence(), strategy.keepIfUnmatched());
                 candidatesByName.merge(candidateName, candidate, TagCandidate::merge);
             }
         }

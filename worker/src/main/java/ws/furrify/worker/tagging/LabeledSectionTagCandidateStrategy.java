@@ -17,12 +17,16 @@
  */
 package ws.furrify.worker.tagging;
 
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Extracts tags (or exclusions) from labeled sections. Candidates are kept even when unmatched by an existing tag.
@@ -33,20 +37,21 @@ import java.util.stream.Collectors;
  *     <li>Excludes: {@code No: tragedy}, {@code Excludes: cliffhanger}, or negated items like {@code Tags: no tragedy}</li>
  * </ul>
  */
+@Component
+@Order(1)
 final class LabeledSectionTagCandidateStrategy implements TagCandidateStrategy {
 
-    static final String NAME = "labeled";
-    private static final double CONFIDENCE = 0.9;
     private static final int MAX_SECTION_LINES = 40;
     private static final int MAX_ITEM_WORDS = 5;
 
     private final Pattern labelLine;
     private final Set<String> negativeLabels;
 
-    LabeledSectionTagCandidateStrategy(Set<String> labels, Set<String> negativeLabels) {
-        this.negativeLabels = negativeLabels.stream().map(TagNegations::normalizeLabel).collect(Collectors.toSet());
-        String alternatives = java.util.stream.Stream.concat(labels.stream(), negativeLabels.stream())
-                .map(TagNegations::normalizeLabel)
+    LabeledSectionTagCandidateStrategy(DescriptionTagExtractorSettings settings) {
+        this.negativeLabels = settings.negativeSectionLabels();
+        String alternatives = Stream.concat(
+                        settings.sectionLabels().stream(),
+                        settings.negativeSectionLabels().stream())
                 .distinct()
                 .sorted(Comparator.comparingInt(String::length).reversed())
                 .map(label -> Pattern.quote(label).replace(" ", "\\E\\s+\\Q").replace("'", "\\E['\u2019]?\\Q"))
@@ -58,6 +63,21 @@ final class LabeledSectionTagCandidateStrategy implements TagCandidateStrategy {
         this.labelLine = Pattern.compile(
                 "^(?:[-*\u2022]\\s*)?[\\[(]?\\s*(" + labelChain + ")\\s*[\\])]?\\s*([:\uff1a]|\\s[-\u2013\u2014](?=\\s)|$)\\s*(.*)$",
                 Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    }
+
+    @Override
+    public String name() {
+        return "labeled";
+    }
+
+    @Override
+    public double confidence() {
+        return 0.9;
+    }
+
+    @Override
+    public boolean keepIfUnmatched() {
+        return true;
     }
 
     @Override
@@ -119,7 +139,7 @@ final class LabeledSectionTagCandidateStrategy implements TagCandidateStrategy {
             } else if (TagNegations.isNegated(tag)) {
                 findings.excludeCandidate(TagNegations.stripNegation(tag));
             } else {
-                findings.addCandidate(tag, NAME, CONFIDENCE, true);
+                findings.addCandidate(tag, this);
             }
         }
         return true;

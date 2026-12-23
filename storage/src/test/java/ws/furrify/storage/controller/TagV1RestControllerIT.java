@@ -111,7 +111,7 @@ public class TagV1RestControllerIT extends BaseCrudControllerTest<Tag, TagDTO, C
         Tag tag = tagRepository.save(Tag.builder().name(UUID.randomUUID().toString().replace("-", "")).category(tagCategory).library(library).ownerId(AuthorizationTestConfig.MOCK_SUBJECT_ID).build());
         Tag tag2 = tagRepository.save(Tag.builder().name(UUID.randomUUID().toString().replace("-", "")).category(tagCategory).library(library).ownerId(AuthorizationTestConfig.MOCK_SUBJECT_ID).build());
 
-        Page<TagDTO> tags = super.findAll(PageRequest.of(0, 10));
+        Page<TagDTO> tags = super.findAll("library.id = " + library.getId(), PageRequest.of(0, 10));
 
         assertAll(() -> {
             assertNotNull(tags);
