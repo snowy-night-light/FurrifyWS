@@ -43,6 +43,8 @@ import org.hibernate.Length;
 @Entity
 @Table(indexes = {
         @Index(name = "idx_book_chapter_version_chapter", columnList = "chapter_id, chapter_version"),
+        // Matches version date lookups, newest-content sorting, and bulk content-order renumbering.
+        @Index(name = "idx_bcv_chapter_content_updated", columnList = "chapter_id, content_updated_at, created_at, id"),
         @Index(name = "idx_book_chapter_version_media_missing", columnList = "media_missing")
 })
 @Getter

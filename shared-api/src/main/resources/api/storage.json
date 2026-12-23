@@ -6032,7 +6032,7 @@
           }
         }
       },
-      "Candidate": {
+      "DescriptionTagCandidate": {
         "type": "object",
         "properties": {
           "name": {
@@ -6054,19 +6054,19 @@
           "candidates": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Candidate"
+              "$ref": "#/components/schemas/DescriptionTagCandidate"
             }
           },
           "tags": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/VocabularyTag"
+              "$ref": "#/components/schemas/ExistingTag"
             }
           },
           "commonNames": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Candidate"
+              "$ref": "#/components/schemas/DescriptionTagCandidate"
             }
           },
           "categories": {
@@ -6077,7 +6077,7 @@
           }
         }
       },
-      "VocabularyTag": {
+      "ExistingTag": {
         "type": "object",
         "properties": {
           "id": {

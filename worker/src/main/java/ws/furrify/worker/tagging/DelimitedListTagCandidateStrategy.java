@@ -17,6 +17,9 @@
  */
 package ws.furrify.worker.tagging;
 
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 
 /**
@@ -29,13 +32,28 @@ import java.util.List;
  *     <li>Ignored: {@code fantasy, mystery} (fewer than 3 items) or {@code Hi, everyone}</li>
  * </ul>
  */
+@Component
+@Order(4)
 final class DelimitedListTagCandidateStrategy implements TagCandidateStrategy {
 
-    static final String NAME = "list";
-    private static final double CONFIDENCE = 0.4;
     private static final int MIN_ITEMS = 3;
     private static final int MAX_ITEM_WORDS = 4;
     private static final double MAX_AVERAGE_WORDS = 2.5;
+
+    @Override
+    public String name() {
+        return "list";
+    }
+
+    @Override
+    public double confidence() {
+        return 0.4;
+    }
+
+    @Override
+    public boolean keepIfUnmatched() {
+        return false;
+    }
 
     @Override
     public void collectCandidates(List<String> lines, TagCandidateFindings findings) {
@@ -60,7 +78,7 @@ final class DelimitedListTagCandidateStrategy implements TagCandidateStrategy {
                 continue;
             }
             for (String item : items) {
-                findings.addCandidate(item, NAME, CONFIDENCE, false);
+                findings.addCandidate(item, this);
             }
         }
     }

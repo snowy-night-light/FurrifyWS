@@ -19,8 +19,10 @@ package ws.furrify.storage.domain.tag.category;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -30,6 +32,9 @@ import ws.furrify.core.entity.UserScopedEntity;
 import ws.furrify.storage.domain.library.Library;
 
 @Entity
+@Table(indexes = {
+        @Index(name = "idx_tag_category_library", columnList = "library_id")
+})
 @Getter
 @Setter
 @ToString

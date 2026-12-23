@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
  * the model toward picking the first category.
  */
 @Slf4j
-public class TagCategorizer {
+public class TagCategorizer implements LLMQuestionInterface {
 
     static final String FALLBACK_CATEGORY = "Others";
 

@@ -17,14 +17,17 @@
  */
 package ws.furrify.storage.domain.tag;
 
-import org.springframework.stereotype.Repository;
-import ws.furrify.core.entity.BaseEntityRepository;
-import java.util.List;
-import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import ws.furrify.core.entity.BaseEntityRepository;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 public interface TagRepository extends BaseEntityRepository<Tag> {
@@ -36,4 +39,14 @@ public interface TagRepository extends BaseEntityRepository<Tag> {
     @Modifying
     @Query("DELETE FROM Tag t WHERE t.id IN :tags")
     int deleteByIds(@Param("tags") List<UUID> tags);
+
+    @Query("SELECT t FROM Tag t WHERE t.ownerId = :ownerId AND t.normalizedName IN :names")
+    List<Tag> findByOwnerAndNormalizedNames(@Param("ownerId") UUID ownerId, @Param("names") Collection<String> names);
+
+    /** Tag names are globally unique across users. */
+    Optional<Tag> findByName(String name);
+
+    /** Returns library-scoped tags and the owner's global tags usable in the library. */
+    @Query("SELECT t FROM Tag t WHERE t.library.id = :library OR (t.library IS NULL AND t.ownerId = :ownerId)")
+    List<Tag> findUsableInLibrary(@Param("ownerId") UUID ownerId, @Param("library") UUID library);
 }

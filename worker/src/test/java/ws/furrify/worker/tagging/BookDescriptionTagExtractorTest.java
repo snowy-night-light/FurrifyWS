@@ -19,9 +19,11 @@ package ws.furrify.worker.tagging;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -154,5 +156,35 @@ class BookDescriptionTagExtractorTest {
 
         assertEquals(List.of("adventure", "alice/bob", "cozy", "f/f", "item w/o", "m/f/m", "m/nb"),
                 found.keySet().stream().sorted().toList());
+    }
+
+    @Test
+    @DisplayName("Spring injects ordered strategy components and shared settings into the extractor")
+    void springWiresOrderedStrategiesAndSettings() {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(DescriptionTagExtractorSettings.class, () -> DescriptionTagExtractorSettings.of(
+                    Set.of("mood"), Set.of("skip"), Set.of("placeholder")));
+            context.scan("ws.furrify.worker.tagging");
+            context.refresh();
+
+            List<TagCandidateStrategy> strategies = context.getBeanProvider(TagCandidateStrategy.class).orderedStream().toList();
+            assertEquals(List.of("labeled", "hashtag", "bracket", "list"),
+                    strategies.stream().map(TagCandidateStrategy::name).toList());
+            assertEquals(List.of(0.9, 0.8, 0.5, 0.4),
+                    strategies.stream().map(TagCandidateStrategy::confidence).toList());
+            assertEquals(List.of(true, true, false, false),
+                    strategies.stream().map(TagCandidateStrategy::keepIfUnmatched).toList());
+
+            BookDescriptionTagExtractor wired = context.getBean(BookDescriptionTagExtractor.class);
+            // Input is ordered list -> bracket -> hashtag -> labeled to confirm @Order controls execution order.
+            List<TagCandidate> found = wired.extract(
+                    "<p>alpha, beta, gamma</p><p>[Draft]</p><p>#mystery</p><p>Mood: cozy, placeholder</p><p>Skip: drama</p><p>#drama</p>",
+                    null);
+
+            assertEquals(List.of("cozy", "mystery", "draft", "alpha", "beta", "gamma"),
+                    found.stream().map(TagCandidate::getName).toList());
+            assertEquals(List.of("labeled", "hashtag", "bracket", "list", "list", "list"),
+                    found.stream().map(TagCandidate::getStrategy).toList());
+        }
     }
 }

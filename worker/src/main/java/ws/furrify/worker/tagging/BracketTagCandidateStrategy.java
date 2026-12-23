@@ -17,6 +17,9 @@
  */
 package ws.furrify.worker.tagging;
 
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,12 +30,27 @@ import java.util.regex.Pattern;
  * <p>
  * Example: {@code [Sci-Fi]}, {@code (Draft)}, or {@code [Time Travel]} -> {@code Sci-Fi}, {@code Draft}, {@code Time Travel}.
  */
+@Component
+@Order(3)
 final class BracketTagCandidateStrategy implements TagCandidateStrategy {
 
-    static final String NAME = "bracket";
-    private static final double CONFIDENCE = 0.5;
     private static final int MAX_WORDS = 3;
     private static final Pattern BRACKETED = Pattern.compile("[\\[(]([^\\[\\]()]{2,40})[\\])]");
+
+    @Override
+    public String name() {
+        return "bracket";
+    }
+
+    @Override
+    public double confidence() {
+        return 0.5;
+    }
+
+    @Override
+    public boolean keepIfUnmatched() {
+        return false;
+    }
 
     @Override
     public void collectCandidates(List<String> lines, TagCandidateFindings findings) {
@@ -41,7 +59,7 @@ final class BracketTagCandidateStrategy implements TagCandidateStrategy {
             while (matcher.find()) {
                 String inside = TagListParser.trimEdgePunctuation(matcher.group(1));
                 if (TagListParser.looksLikeTag(inside, MAX_WORDS)) {
-                    findings.addCandidate(inside, NAME, CONFIDENCE, false);
+                    findings.addCandidate(inside, this);
                 }
             }
         }

@@ -17,19 +17,20 @@
  */
 package ws.furrify.worker.tagging;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 import ws.furrify.core.utils.HtmlToLinesConverter;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Rule-based extractor that pulls normalized, deduplicated tag candidates from HTML book descriptions
  * while honoring exclusions (e.g. "No: tragedy").
  */
+@Component
 public final class BookDescriptionTagExtractor {
 
     /** Labels that introduce a tag list; a trailing "s" is matched automatically. */
@@ -55,26 +56,27 @@ public final class BookDescriptionTagExtractor {
     private final Set<String> ignoredTagNames;
 
     public BookDescriptionTagExtractor() {
-        this(DEFAULT_LABELS, DEFAULT_NEGATIVE_LABELS, DEFAULT_IGNORED);
+        this(DescriptionTagExtractorSettings.defaults());
     }
 
     public BookDescriptionTagExtractor(Collection<String> sectionLabels,
                                        Collection<String> negativeSectionLabels,
                                        Collection<String> ignoredTagNames) {
-        Set<String> normalizedSectionLabels = normalizeLabelKeys(sectionLabels);
-        Set<String> normalizedNegativeLabels = normalizeLabelKeys(negativeSectionLabels);
-        this.candidateStrategies = List.of(
-                new LabeledSectionTagCandidateStrategy(normalizedSectionLabels, normalizedNegativeLabels),
+        this(DescriptionTagExtractorSettings.of(sectionLabels, negativeSectionLabels, ignoredTagNames));
+    }
+
+    private BookDescriptionTagExtractor(DescriptionTagExtractorSettings settings) {
+        this(List.of(
+                new LabeledSectionTagCandidateStrategy(settings),
                 new HashtagTagCandidateStrategy(),
                 new BracketTagCandidateStrategy(),
-                new DelimitedListTagCandidateStrategy());
-        // Ignore labels so "Tags - a, b" never emits "tags" as a candidate.
-        Set<String> allIgnoredTagNames = normalizeLabelKeys(ignoredTagNames);
-        for (String normalizedLabel : normalizedSectionLabels) {
-            allIgnoredTagNames.add(normalizedLabel);
-            allIgnoredTagNames.add(normalizedLabel + "s");
-        }
-        this.ignoredTagNames = allIgnoredTagNames;
+                new DelimitedListTagCandidateStrategy()), settings);
+    }
+
+    @Autowired
+    BookDescriptionTagExtractor(List<TagCandidateStrategy> candidateStrategies, DescriptionTagExtractorSettings settings) {
+        this.candidateStrategies = List.copyOf(candidateStrategies);
+        this.ignoredTagNames = settings.ignoredTagNames();
     }
 
     public List<TagCandidate> extract(String descriptionHtml, String shortDescriptionHtml) {
@@ -94,12 +96,5 @@ public final class BookDescriptionTagExtractor {
             candidateStrategy.collectCandidates(descriptionLines, collectedFindings);
         }
         return collectedFindings.getAcceptedCandidates(MAX_CANDIDATES);
-    }
-
-    private static Set<String> normalizeLabelKeys(Collection<String> rawValues) {
-        return rawValues.stream()
-                .filter(rawValue -> rawValue != null && !rawValue.isBlank())
-                .map(TagNegations::normalizeLabel)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 }

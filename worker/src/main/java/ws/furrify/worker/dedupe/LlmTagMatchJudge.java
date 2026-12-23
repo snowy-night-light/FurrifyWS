@@ -28,7 +28,7 @@ import java.util.Map;
 
 /** Asks the LLM to classify two tag names into one {@link TagMatchVerdict} using a strict JSON schema. Unreadable replies default to DIFFERENT. */
 @Slf4j
-public class LlmTagMatchJudge implements TagMatchJudge {
+public class LlmTagMatchJudge implements TagMatchJudge, LLMQuestionInterface {
 
     static final String SYSTEM = """
             You maintain the tag list of a library of fan fiction and art. Tags label what a work contains \
@@ -70,7 +70,7 @@ public class LlmTagMatchJudge implements TagMatchJudge {
 
     /** Places the existing tag first when {@code swapped} is true. */
     static String prompt(DescriptionTagCandidate candidate, TagShortlistEntry entry, boolean swapped) {
-        VocabularyTag tag = entry.tag();
+        ExistingTag tag = entry.tag();
         String candidateText = "\"" + candidate.name() + "\" (written in the descriptions of " + candidate.books() + " works)";
         StringBuilder tagText = new StringBuilder("\"" + tag.normalizedName() + "\" (an existing tag");
         if (tag.category() != null && !tag.category().isBlank()) {

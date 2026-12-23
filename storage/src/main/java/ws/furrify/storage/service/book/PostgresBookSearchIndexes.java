@@ -26,21 +26,42 @@ import java.util.List;
 
 /**
  * Creates PostgreSQL indexes that Hibernate cannot generate: {@code pg_trgm} GIN indexes for
- * case-insensitive book text search ({@code lower(...) LIKE}) and a hash index on
- * {@code source.data_url} so long URLs can be matched with {@code =}.
+ * case-insensitive book text search ({@code lower(...) LIKE}), a hash index on
+ * {@code source.data_url} so long URLs can be matched with {@code =}, lowercase btree expression
+ * indexes for case-insensitive tag/alias/category lookups ({@code =^}), and a partial index on
+ * {@code book_chapter_version (id) WHERE media_missing = true} for missing-image retries.
  */
 @Slf4j
 @Component
 class PostgresBookSearchIndexes extends CustomIndexInitializer {
 
     private static final String POSTGRESQL = "PostgreSQL";
-    private static final String SOURCE_DATA_URL_INDEX = "idx_source_data_url";
 
     /** Index name and SQL expression matching Hibernate's generated query. */
     static final List<String[]> INDEXES = List.of(
             new String[]{"idx_book_title_trgm", "lower(title)"},
             new String[]{"idx_book_short_description_trgm", "lower(short_description_html)"},
             new String[]{"idx_book_description_trgm", "lower(description_html)"});
+
+    private record CustomIndex(String name, String accessMethod, String ddl, String purpose) {
+    }
+
+    private static final List<CustomIndex> EXTRA_INDEXES = List.of(
+            new CustomIndex("idx_source_data_url", "hash",
+                    "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_source_data_url ON source USING hash (data_url)",
+                    "source data_url hash index"),
+            new CustomIndex("idx_tag_lower_name", "btree",
+                    "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_tag_lower_name ON tag (lower(name))",
+                    "case-insensitive tag name index"),
+            new CustomIndex("idx_tag_alias_lower_alias", "btree",
+                    "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_tag_alias_lower_alias ON tag_alias (lower(alias))",
+                    "case-insensitive tag alias index"),
+            new CustomIndex("idx_tag_category_lower_name", "btree",
+                    "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_tag_category_lower_name ON tag_category (lower(name))",
+                    "case-insensitive tag category name index"),
+            new CustomIndex("idx_bcv_media_missing_id", "btree",
+                    "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_bcv_media_missing_id ON book_chapter_version (id) WHERE media_missing = true",
+                    "partial missing-media chapter version index"));
 
     PostgresBookSearchIndexes(JdbcTemplate jdbc) {
         super(jdbc);
@@ -55,37 +76,28 @@ class PostgresBookSearchIndexes extends CustomIndexInitializer {
     protected void createIndexes(JdbcTemplate jdbc) {
         jdbc.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm");
         for (String[] index : INDEXES) {
-            createIfMissing(jdbc, index[0], index[1]);
+            createIfMissing(jdbc, index[0], "gin",
+                    "CREATE INDEX CONCURRENTLY IF NOT EXISTS " + index[0] + " ON book USING gin (" + index[1] + " gin_trgm_ops)",
+                    "book search index");
         }
-        createSourceDataUrlHashIndex(jdbc);
+        for (CustomIndex index : EXTRA_INDEXES) {
+            createIfMissing(jdbc, index.name(), index.accessMethod(), index.ddl(), index.purpose());
+        }
     }
 
-    private void createSourceDataUrlHashIndex(JdbcTemplate jdbc) {
+    private void createIfMissing(JdbcTemplate jdbc, String name, String expectedAccessMethod, String ddl, String purpose) {
         String[] existing = jdbc.query(
                 "SELECT i.indisvalid, am.amname FROM pg_class c JOIN pg_index i ON i.indexrelid = c.oid"
                         + " JOIN pg_am am ON am.oid = c.relam WHERE c.relname = ?",
                 rs -> rs.next() ? new String[]{String.valueOf(rs.getBoolean(1)), rs.getString(2)} : null,
-                SOURCE_DATA_URL_INDEX);
-        if (existing != null && "true".equals(existing[0]) && "hash".equals(existing[1])) return;
+                name);
+        if (existing != null && "true".equals(existing[0]) && expectedAccessMethod.equals(existing[1])) return;
         if (existing != null) {
-            jdbc.execute("DROP INDEX CONCURRENTLY IF EXISTS " + SOURCE_DATA_URL_INDEX); // Drop invalid or old btree index.
+            jdbc.execute("DROP INDEX CONCURRENTLY IF EXISTS " + name); // Drop invalid index or one with a different access method.
         }
-        log.info("Making source data_url hash index {} (once; URL lookups are slow until it is done)", SOURCE_DATA_URL_INDEX);
+        log.info("Making {} {} (once; lookups are slow until it is done)", purpose, name);
         long start = System.nanoTime();
-        jdbc.execute("CREATE INDEX CONCURRENTLY IF NOT EXISTS " + SOURCE_DATA_URL_INDEX + " ON source USING hash (data_url)");
-        log.info("Source data_url hash index {} made in {} s", SOURCE_DATA_URL_INDEX, (System.nanoTime() - start) / 1_000_000_000);
-    }
-
-    private void createIfMissing(JdbcTemplate jdbc, String name, String expression) {
-        Boolean valid = jdbc.query("SELECT i.indisvalid FROM pg_class c JOIN pg_index i ON i.indexrelid = c.oid WHERE c.relname = ?",
-                rs -> rs.next() ? rs.getBoolean(1) : null, name);
-        if (Boolean.TRUE.equals(valid)) return;
-        if (Boolean.FALSE.equals(valid)) {
-            jdbc.execute("DROP INDEX CONCURRENTLY IF EXISTS " + name); // Drop invalid index left by an interrupted startup.
-        }
-        log.info("Making book search index {} (once; searches are slow until it is done)", name);
-        long start = System.nanoTime();
-        jdbc.execute("CREATE INDEX CONCURRENTLY IF NOT EXISTS " + name + " ON book USING gin (" + expression + " gin_trgm_ops)");
-        log.info("Book search index {} made in {} s", name, (System.nanoTime() - start) / 1_000_000_000);
+        jdbc.execute(ddl);
+        log.info("Created {} {} in {} s", purpose, name, (System.nanoTime() - start) / 1_000_000_000);
     }
 }

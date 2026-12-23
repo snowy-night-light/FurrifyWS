@@ -35,7 +35,7 @@ import java.util.List;
 @SuperBuilder(toBuilder = true)
 @NoArgsConstructor
 public class TagDTO extends UserScopedEntityDTO<Tag> {
-    @Pattern(regexp = "^[ _-]*[a-z0-9]+(?:[ _-]+[a-z0-9]+)*[ _-]*$")
+    @Pattern(regexp = "^[ _-]*[a-z0-9]+(?:(?:[ _-]+|[ _-]*/[ _-]*)[a-z0-9]+)*[ _-]*$")
     private String name;
 
     private List<TagAliasDTO> aliases;
@@ -43,4 +43,6 @@ public class TagDTO extends UserScopedEntityDTO<Tag> {
     private TagCategoryDTO category;
 
     private LibraryDTO library;
+
+    private Boolean createdFromDescription;
 }
