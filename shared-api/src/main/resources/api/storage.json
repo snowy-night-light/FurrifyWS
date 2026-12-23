@@ -287,7 +287,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/PatchTagImplicationRequest"
+                  "$ref": "#/components/schemas/EmptyPatchEntityRequestImplTagImplicationTagImplicationDTO"
                 }
               }
             }
@@ -357,7 +357,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateTagDedupeDecisionRequest"
+                "$ref": "#/components/schemas/EmptyCreateEntityRequestImplTagDedupeDecisionTagDedupeDecisionDTO"
               }
             }
           },
@@ -389,7 +389,7 @@
               "schema": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/CreateTagDedupeDecisionRequest"
+                  "$ref": "#/components/schemas/EmptyCreateEntityRequestImplTagDedupeDecisionTagDedupeDecisionDTO"
                 }
               }
             }
@@ -2585,7 +2585,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PatchTagImplicationRequest"
+                "$ref": "#/components/schemas/EmptyPatchEntityRequestImplTagImplicationTagImplicationDTO"
               }
             }
           },
@@ -4159,7 +4159,7 @@
           }
         }
       },
-      "CreateTagDedupeDecisionRequest": {
+      "EmptyCreateEntityRequestImplTagDedupeDecisionTagDedupeDecisionDTO": {
         "type": "object"
       },
       "TagDedupeDecisionDTO": {
@@ -4214,6 +4214,15 @@
               "type": "string"
             }
           },
+          "otherTagCategories": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "suggestedCategory": {
+            "type": "string"
+          },
           "verdict": {
             "type": "string",
             "enum": [
@@ -4246,15 +4255,6 @@
           "books": {
             "type": "integer",
             "format": "int64"
-          },
-          "suggestedCategory": {
-            "type": "string"
-          },
-          "otherTagCategories": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
           }
         }
       },
@@ -4751,18 +4751,18 @@
               "type": "string"
             }
           },
-          "books": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "suggestedCategory": {
-            "type": "string"
-          },
           "otherTagCategories": {
             "type": "object",
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "suggestedCategory": {
+            "type": "string"
+          },
+          "books": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -5352,7 +5352,7 @@
           }
         }
       },
-      "PatchTagImplicationRequest": {
+      "EmptyPatchEntityRequestImplTagImplicationTagImplicationDTO": {
         "type": "object"
       },
       "PatchTagDedupeDecisionRequest": {
@@ -6044,6 +6044,30 @@
           }
         }
       },
+      "ExistingTag": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "normalizedName": {
+            "type": "string"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "category": {
+            "type": "string"
+          }
+        }
+      },
       "TagDedupeWorkDTO": {
         "type": "object",
         "properties": {
@@ -6074,30 +6098,6 @@
             "items": {
               "type": "string"
             }
-          }
-        }
-      },
-      "ExistingTag": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "normalizedName": {
-            "type": "string"
-          },
-          "aliases": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "category": {
-            "type": "string"
           }
         }
       },
