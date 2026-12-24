@@ -50,6 +50,9 @@ public class OllamaLlmClient implements LlmClient {
     private final JsonMapper jsonMapper;
     private final String chatModel;
     private final String embedModel;
+    private final Integer chatNumGpu;
+    private final Integer chatNumCtx;
+    private final Integer embedNumGpu;
     private final boolean disableThinking;
 
     private volatile long checkedAt;
@@ -59,11 +62,17 @@ public class OllamaLlmClient implements LlmClient {
                         @Value("${furrify.worker.tasks.tag-dedupe.ollama-url:}") String url,
                         @Value("${furrify.worker.tasks.tag-dedupe.chat-model:gemma4:12b-it-qat}") String chatModel,
                         @Value("${furrify.worker.tasks.tag-dedupe.embed-model:bge-m3}") String embedModel,
+                        @Value("${furrify.worker.tasks.tag-dedupe.chat-num-gpu:}") String chatNumGpu,
+                        @Value("${furrify.worker.tasks.tag-dedupe.chat-num-ctx:}") String chatNumCtx,
+                        @Value("${furrify.worker.tasks.tag-dedupe.embed-num-gpu:}") String embedNumGpu,
                         @Value("${furrify.worker.tasks.tag-dedupe.disable-thinking:true}") boolean disableThinking,
                         @Value("${furrify.worker.tasks.tag-dedupe.timeout-seconds:120}") int timeoutSeconds) {
         this.jsonMapper = jsonMapper;
         this.chatModel = chatModel;
         this.embedModel = embedModel;
+        this.chatNumGpu = parseOptionalInt("furrify.worker.tasks.tag-dedupe.chat-num-gpu", chatNumGpu, -1);
+        this.chatNumCtx = parseOptionalInt("furrify.worker.tasks.tag-dedupe.chat-num-ctx", chatNumCtx, 1);
+        this.embedNumGpu = parseOptionalInt("furrify.worker.tasks.tag-dedupe.embed-num-gpu", embedNumGpu, -1);
         this.disableThinking = disableThinking;
         this.url = url == null ? null : url.replaceAll("/+$", "");
         if (url == null || url.isBlank()) {
@@ -117,7 +126,9 @@ public class OllamaLlmClient implements LlmClient {
         }
         if (!Boolean.valueOf(up).equals(reachable)) {
             if (up) {
-                log.info("Connected to Ollama at {} (chat model '{}', embed model '{}'): tag dedupe tasks can run", url, chatModel, embedModel);
+                log.info("Connected to Ollama at {} (chat model '{}' [num_gpu={}, num_ctx={}], embed model '{}' [num_gpu={}]): tag dedupe tasks can run",
+                        url, chatModel, chatNumGpu == null ? "auto" : chatNumGpu, chatNumCtx == null ? "default" : chatNumCtx,
+                        embedModel, embedNumGpu == null ? "auto" : embedNumGpu);
             } else {
                 log.warn("Can't use Ollama at {}: {}. Tag dedupe tasks wait, checked again every minute", url, problem);
             }
@@ -146,7 +157,13 @@ public class OllamaLlmClient implements LlmClient {
         if (texts.isEmpty()) {
             return List.of();
         }
-        Embeddings response = jsonMapper.readValue(post("/api/embed", Map.of("model", embedModel, "input", texts)), Embeddings.class);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("model", embedModel);
+        body.put("input", texts);
+        if (embedNumGpu != null) {
+            body.put("options", Map.of("num_gpu", embedNumGpu));
+        }
+        Embeddings response = jsonMapper.readValue(post("/api/embed", body), Embeddings.class);
         if (response.embeddings() == null || response.embeddings().size() != texts.size()) {
             throw new LlmUnavailableException("Ollama returned no embeddings from model '" + embedModel + "'", null);
         }
@@ -163,12 +180,20 @@ public class OllamaLlmClient implements LlmClient {
 
     @Override
     public String chatJson(String system, String user, Map<String, Object> schema) {
+        Map<String, Object> options = new LinkedHashMap<>();
+        options.put("temperature", 0);
+        if (chatNumGpu != null) {
+            options.put("num_gpu", chatNumGpu);
+        }
+        if (chatNumCtx != null) {
+            options.put("num_ctx", chatNumCtx);
+        }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", chatModel);
         body.put("messages", List.of(Map.of("role", "system", "content", system), Map.of("role", "user", "content", user)));
         body.put("stream", false);
         body.put("format", schema);
-        body.put("options", Map.of("temperature", 0));
+        body.put("options", options);
         if (disableThinking) {
             body.put("think", false);
         }
@@ -177,6 +202,22 @@ public class OllamaLlmClient implements LlmClient {
             throw new LlmUnavailableException("Ollama returned no message from model '" + chatModel + "'", null);
         }
         return response.message().content();
+    }
+
+    private static Integer parseOptionalInt(String name, String value, int min) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        int parsed;
+        try {
+            parsed = Integer.parseInt(value.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid integer for " + name + ": '" + value + "'", e);
+        }
+        if (parsed < min) {
+            throw new IllegalArgumentException("Value for " + name + " must be >= " + min + ", got " + parsed);
+        }
+        return parsed;
     }
 
     private String post(String path, Object body) {
