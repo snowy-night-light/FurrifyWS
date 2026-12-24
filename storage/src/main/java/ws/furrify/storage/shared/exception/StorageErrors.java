@@ -44,7 +44,11 @@ public enum StorageErrors implements ErrorMessageFormatterIntf {
     VIDEO_FRAME_EXTRACTION_FAILED("Video frame extraction for thumbnail has failed."),
     HARD_LIMIT_FOR_ENTITY_TYPE("Hard limit of [limit={0}] has been reached for [entity={1}], further create requests will not be accepted."),
     SOURCE_STRATEGY_DATA_VALIDATION_FAILURE("Source [id={0}] strategy [strategy={1}] validation has failed for the passed data [data={2}]"),
-    FILE_HASH_DUPLICATE_IN_POST("File with [md5={0}] hash already exists in this post with [uuid={1}].");
+    FILE_HASH_DUPLICATE_IN_POST("File with [md5={0}] hash already exists in this post with [uuid={1}]."),
+    GLOBAL_TAGS_DISABLED("A tag must belong to a library: global tags are disabled."),
+    TAG_DEDUPE_CANDIDATE_ALREADY_ALIAS("''{0}'' is already an alias of a tag."),
+    TAG_DEDUPE_CANDIDATE_ALREADY_TAG("''{0}'' is already a tag (''{1}'')."),
+    TAG_NAME_USED_IN_OTHER_LIBRARY("''{0}'' is already used in another library, and names are unique across all libraries.");
 
     private final String errorMessage;
 

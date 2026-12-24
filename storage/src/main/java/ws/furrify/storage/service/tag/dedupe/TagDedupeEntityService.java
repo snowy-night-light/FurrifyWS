@@ -60,6 +60,7 @@ import ws.furrify.storage.service.book.BookDescriptionTagService;
 import ws.furrify.storage.service.tag.TagAliasEntityService;
 import ws.furrify.storage.service.tag.TagEntityService;
 import ws.furrify.storage.service.tag.TagImplicationEntityService;
+import ws.furrify.storage.shared.exception.StorageErrors;
 
 import java.time.Duration;
 import java.time.ZonedDateTime;
@@ -462,16 +463,16 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
      */
     private String tryApplySplit(Library library, String candidate, Tag tag, List<String> otherTagNames, Map<String, String> categories, UUID ownerId) {
         if (tagAliasRepository.findByAliasText(candidate).isPresent()) {
-            return "'" + candidate + "' is already an alias of a tag.";
+            return StorageErrors.TAG_DEDUPE_CANDIDATE_ALREADY_ALIAS.getErrorMessage(candidate);
         }
         Optional<Tag> existingCandidate = findUsableOrGlobalExactTag(candidate, library, ownerId);
         if (existingCandidate.isPresent()) {
-            return "'" + candidate + "' is already a tag ('" + existingCandidate.get().getName() + "').";
+            return StorageErrors.TAG_DEDUPE_CANDIDATE_ALREADY_TAG.getErrorMessage(candidate, existingCandidate.get().getName());
         }
         List<String> missing = otherTagNames.stream().filter(name -> findUsableTagByNameOrAlias(name, library, ownerId) == null).toList();
         Optional<String> taken = missing.stream().filter(this::isTagOrAliasNameTaken).findFirst();
         if (taken.isPresent()) {
-            return "'" + taken.get() + "' is already used in another library, and names are unique across all libraries.";
+            return StorageErrors.TAG_NAME_USED_IN_OTHER_LIBRARY.getErrorMessage(taken.get());
         }
         List<UUID> tagIds = new ArrayList<>(List.of(tag.getId()));
         for (String name : otherTagNames) {
