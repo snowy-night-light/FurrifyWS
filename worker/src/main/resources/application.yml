@@ -126,6 +126,12 @@ furrify:
         ollama-url: ${FURRIFY_OLLAMA_URL:}
         chat-model: ${FURRIFY_OLLAMA_CHAT_MODEL:gemma4:12b-it-qat}
         embed-model: ${FURRIFY_OLLAMA_EMBED_MODEL:bge-m3}
+        # GPU layers per model: empty = Ollama auto (respects Modelfile), 0 = CPU only, -1 = max layers that fit in VRAM.
+        # On tight VRAM (e.g. 8 GB), set FURRIFY_OLLAMA_EMBED_NUM_GPU=0 so the embed model stays on CPU.
+        chat-num-gpu: ${FURRIFY_OLLAMA_CHAT_NUM_GPU:}
+        embed-num-gpu: ${FURRIFY_OLLAMA_EMBED_NUM_GPU:}
+        # Chat context window (e.g. 4096 or 8192 to reduce VRAM usage); empty = Ollama default.
+        chat-num-ctx: ${FURRIFY_OLLAMA_CHAT_NUM_CTX:}
         # Sends "think": false for faster responses on thinking models; disable if unsupported
         disable-thinking: ${FURRIFY_OLLAMA_DISABLE_THINKING:true}
         timeout-seconds: ${FURRIFY_OLLAMA_TIMEOUT_SECONDS:120}

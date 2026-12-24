@@ -131,7 +131,15 @@ services:
       # Ollama server URL (e.g. http://desktop:11434); empty disables tag dedupe.
       # Requires: ollama pull gemma4:12b-it-qat && ollama pull bge-m3
       FURRIFY_OLLAMA_URL: ${WORKER_OLLAMA_URL:-}
-      # See worker application.yml for models, concurrency, timeouts, and thresholds.
+      FURRIFY_OLLAMA_CHAT_MODEL: ${WORKER_OLLAMA_CHAT_MODEL:-gemma4:12b-it-qat}
+      FURRIFY_OLLAMA_EMBED_MODEL: ${WORKER_OLLAMA_EMBED_MODEL:-bge-m3}
+      # GPU layers per model: empty = Ollama auto (respects Modelfile), 0 = CPU only, -1 = max layers that fit in VRAM.
+      # On tight VRAM (e.g. 8 GB), set WORKER_OLLAMA_EMBED_NUM_GPU=0 so bge-m3 stays on CPU.
+      FURRIFY_OLLAMA_CHAT_NUM_GPU: ${WORKER_OLLAMA_CHAT_NUM_GPU:-}
+      FURRIFY_OLLAMA_EMBED_NUM_GPU: ${WORKER_OLLAMA_EMBED_NUM_GPU:-}
+      # Chat context window (e.g. 4096 or 8192 to reduce VRAM usage); empty = Ollama default.
+      FURRIFY_OLLAMA_CHAT_NUM_CTX: ${WORKER_OLLAMA_CHAT_NUM_CTX:-}
+      # See worker application.yml for concurrency, timeouts, and thresholds.
     ports:
       - "8051:8051"
     volumes:
