@@ -347,8 +347,60 @@ public class TagDedupeWorkIT extends BaseControllerTest {
         assertEquals(TagDedupeStatus.PENDING_REVIEW, decision.getStatus());
         assertTrue(tagRepository.findByName("newpartq").isEmpty(), "nothing is made halfway");
         approve(decision, ",\"name\":\"partq newpartq\"", 400);
+        String refused = io.restassured.RestAssured.given().contentType("application/json")
+                .body("{\"status\":\"APPROVED\"}")
+                .when().patch("/v1/tags/dedupe-decisions/" + decision.getId())
+                .then().statusCode(400).extract().asString();
+        assertTrue(refused.contains("'foreignq' is already used in another library"), refused);
         approve(decision, ",\"otherTagNames\":[\"newpartq\"]", 200);
         assertTrue(tagRepository.findByName("newpartq").orElseThrow().getCategory().getName().startsWith("Others"));
+    }
+
+    @Test
+    void serviceTokenDecisionsAndCreatedTagsKeepTheLibraryOwner() {
+        Library library = saveLibrary("Service owner library");
+        UUID serviceAccountId = UUID.randomUUID();
+        var previous = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        try {
+            ws.furrify.core.utils.SecurityContextUtils.mockFeignClientSecurityContext(serviceAccountId);
+            TagDedupeDecisionRequest request = new TagDedupeDecisionRequest();
+            request.setCandidateName("svc aliasq");
+            request.setMatchedName("svc tagq");
+            request.setSuggestedCategory("Svc Categoryq");
+            request.setVerdict(TagDedupeVerdict.ALIAS);
+            request.setConfidence(1.0);
+            request.setAutoApply(true);
+            tagDedupeEntityService.recordDecisions(library.getId(), List.of(request));
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(previous);
+        }
+
+        TagDedupeDecision decision = decisionRepository.findByLibraryAndCandidate(library.getId(), "svc aliasq").orElseThrow();
+        Tag created = tagRepository.findByName("svc tagq").orElseThrow();
+        var alias = tagAliasRepository.findByAliasText("svc aliasq").orElseThrow();
+        assertEquals(library.getOwnerId(), decision.getOwnerId());
+        assertEquals(library.getOwnerId(), created.getOwnerId());
+        assertEquals(library.getOwnerId(), created.getCategory().getOwnerId());
+        assertEquals(library.getOwnerId(), alias.getOwnerId());
+    }
+
+    @Test
+    void splitReusesLegacyMismatchedOwnerTagInSameLibraryAndSkipsSelfAlias() {
+        Library library = saveLibrary("Legacy owner split library");
+        Tag primary = saveTag("primaryq", library);
+        Tag mismatched = tagRepository.save(Tag.builder().name("legacyq").category(primary.getCategory())
+                .library(library).ownerId(UUID.randomUUID()).createdFromDescription(true).build());
+
+        TagDedupeDecision selfAliasDecision = savePendingDecision(library, "primaryq", TagDedupeVerdict.ALIAS, primary);
+        approve(selfAliasDecision, "", 200);
+        assertTrue(tagAliasRepository.findByAliasText("primaryq").isEmpty(), "a tag must not alias itself");
+
+        TagDedupeDecision split = savePendingDecision(library, "and primaryq legacyq", TagDedupeVerdict.IMPLIES, primary);
+        split.setOtherTagNames(List.of("legacyq"));
+        decisionRepository.save(split);
+        approve(split, "", 200);
+        assertEquals(TagDedupeStatus.APPLIED, decisionRepository.findById(split.getId()).orElseThrow().getStatus());
+        assertEquals(mismatched.getId(), tagRepository.findByName("legacyq").orElseThrow().getId());
     }
 
     @Test

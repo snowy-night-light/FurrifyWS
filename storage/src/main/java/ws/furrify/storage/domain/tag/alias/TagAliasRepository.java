@@ -37,6 +37,10 @@ public interface TagAliasRepository extends BaseEntityRepository<TagAlias> {
     @Query("SELECT a FROM TagAlias a JOIN FETCH a.targetTag WHERE a.ownerId = :ownerId AND a.normalizedAlias IN :names")
     List<TagAlias> findByOwnerAndNormalizedAliases(@Param("ownerId") UUID ownerId, @Param("names") Collection<String> names);
 
+    /** Fetches matching aliases whose target tag is scoped to the library or is a global tag of the owner. */
+    @Query("SELECT a FROM TagAlias a JOIN FETCH a.targetTag t WHERE a.normalizedAlias IN :names AND (t.library.id = :library OR (t.library IS NULL AND t.ownerId = :ownerId))")
+    List<TagAlias> findUsableByNormalizedAliases(@Param("ownerId") UUID ownerId, @Param("library") UUID library, @Param("names") Collection<String> names);
+
     /** Aliases are globally unique across users; eagerly fetches {@code targetTag}. */
     @Query("SELECT a FROM TagAlias a JOIN FETCH a.targetTag WHERE a.alias = :alias")
     java.util.Optional<TagAlias> findByAliasText(@Param("alias") String alias);

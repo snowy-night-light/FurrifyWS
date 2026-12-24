@@ -182,8 +182,8 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
             log.info("Tag dedupe was turned off for library {} during a run: its {} answers are dropped", libraryId, requests.size());
             return 0;
         }
-        // Act on behalf of the library owner when invoked by a service token.
-        UUID actingOwner = SecurityContextUtils.getCurrentSubject().orElse(library.getOwnerId());
+        // This endpoint is service-client-only and always acts on behalf of the library owner.
+        UUID actingOwner = library.getOwnerId();
         int recorded = 0;
         for (TagDedupeDecisionRequest request : requests) {
             String candidate = TagNameNormalizer.normalize(request.getCandidateName());
@@ -203,8 +203,8 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
             Tag tag = request.getTagId() != null ? findTagUsableInLibrary(request.getTagId(), library) : null;
             String matchedName = tag == null ? resolveMatchedCandidateName(candidate, request) : null;
             TagDedupeVerdict verdict = tag == null && matchedName == null ? TagDedupeVerdict.NO_MATCH : request.getVerdict();
-            // Assign ownership to the target tag owner so it appears in their review queue.
-            decision.setOwnerId(tag != null ? tag.getOwnerId() : actingOwner);
+            // Assign ownership to the library owner so it appears in their review queue even if a legacy tag had a mismatched owner.
+            decision.setOwnerId(actingOwner);
             decision.setVerdict(verdict);
             decision.setTagId(tag != null ? tag.getId() : null);
             decision.setTagName(tag != null ? tag.getName() : matchedName);
@@ -288,8 +288,8 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
                 } else {
                     // Matched another candidate name; create it as a tag now.
                     UUID chosenCategoryId = patchDto.getCategoryId().isPresent() ? patchDto.getCategoryId().get() : null;
-                    tag = findOrCreateTag(tagName, library, current.getOwnerId(), () -> chosenCategoryId != null ? chosenCategoryId
-                            : findOrCreateCategory(current.getSuggestedCategory(), library, current.getOwnerId()).getId());
+                    tag = findOrCreateTag(tagName, library, library.getOwnerId(), () -> chosenCategoryId != null ? chosenCategoryId
+                            : findOrCreateCategory(current.getSuggestedCategory(), library, library.getOwnerId()).getId());
                     tagId = tag.getId();
                 }
                 String problem;
@@ -301,8 +301,7 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
                         if (chosenName != null) {
                             throw new ServiceLogicException("A name of several tags makes no tag of its own: leave name out, or send otherTagNames [].");
                         }
-                        problem = tryApplySplit(library, current.getCandidateName(), tag, otherTagNames, current.getOtherTagCategories(), current.getOwnerId()) ? null
-                                : "'" + current.getCandidateName() + "' is already a tag or an alias of one, or another library uses one of the names " + otherTagNames + ".";
+                        problem = tryApplySplit(library, current.getCandidateName(), tag, otherTagNames, current.getOtherTagCategories(), library.getOwnerId());
                     } else {
                         if (chosenName == null) {
                             chosenName = suggestedNameIfDifferent(current.getSuggestedName(), tag);
@@ -320,7 +319,7 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
                 tagName = tag.getName();
                 if (reversed) {
                     // Point the reversed decision to the resolved broader tag.
-                    Tag broader = findUsableTagByNameOrAlias(chosenName != null ? chosenName : current.getCandidateName(), library, tag.getOwnerId());
+                    Tag broader = findUsableTagByNameOrAlias(chosenName != null ? chosenName : current.getCandidateName(), library, library.getOwnerId());
                     tagId = broader.getId();
                     tagName = broader.getName();
                     patchDto.setVerdict(JsonNullable.of(TagDedupeVerdict.ALIAS));
@@ -348,9 +347,8 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
 
     private Tag findUsableTagByNameOrAlias(String name, Library library, UUID ownerId) {
         return Stream.concat(
-                        tagRepository.findByOwnerAndNormalizedNames(ownerId, List.of(name)).stream(),
-                        tagAliasRepository.findByOwnerAndNormalizedAliases(ownerId, List.of(name)).stream().map(TagAlias::getTargetTag))
-                .filter(tag -> findTagUsableInLibrary(tag.getId(), library) != null)
+                        tagRepository.findUsableByNormalizedNames(ownerId, library.getId(), List.of(name)).stream(),
+                        tagAliasRepository.findUsableByNormalizedAliases(ownerId, library.getId(), List.of(name)).stream().map(TagAlias::getTargetTag))
                 .min(Comparator.comparing(tag -> !tag.getName().equals(name))) // Prefer exact name match
                 .orElse(null);
     }
@@ -361,8 +359,7 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
 
     /** Prefers a library-usable tag matching the normalized name; falls back to any user's exact tag name. */
     private Optional<Tag> findUsableOrGlobalExactTag(String name, Library library, UUID ownerId) {
-        return tagRepository.findByOwnerAndNormalizedNames(ownerId, List.of(name)).stream()
-                .filter(tag -> findTagUsableInLibrary(tag.getId(), library) != null)
+        return tagRepository.findUsableByNormalizedNames(ownerId, library.getId(), List.of(name)).stream()
                 .min(Comparator.comparing(tag -> !tag.getName().equals(name))) // Prefer exact name match
                 .or(() -> tagRepository.findByName(name));
     }
@@ -454,22 +451,27 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
             return createOrVerifyAlias(library, candidate, tag);
         }
         if (!decision.getOtherTagNames().isEmpty()) {
-            return tryApplySplit(library, candidate, tag, decision.getOtherTagNames(), decision.getOtherTagCategories(), decision.getOwnerId());
+            return tryApplySplit(library, candidate, tag, decision.getOtherTagNames(), decision.getOtherTagCategories(), library.getOwnerId()) == null;
         }
         return linkOrCreateImpliedTag(library, candidate, suggestedNameIfDifferent(decision.getSuggestedName(), tag), tag, false) == null;
     }
 
     /**
      * Promotes {@code candidate} to {@code tag} plus {@code otherTagNames}, creating missing tags.
-     * Pre-checks global uniqueness to avoid partial writes. Also used by {@code BookEntityService} for future books.
+     * Pre-checks global uniqueness to avoid partial writes. Returns an error message on conflict, or null on success.
      */
-    private boolean tryApplySplit(Library library, String candidate, Tag tag, List<String> otherTagNames, Map<String, String> categories, UUID ownerId) {
-        if (tagAliasRepository.findByAliasText(candidate).isPresent() || findUsableOrGlobalExactTag(candidate, library, ownerId).isPresent()) {
-            return false;
+    private String tryApplySplit(Library library, String candidate, Tag tag, List<String> otherTagNames, Map<String, String> categories, UUID ownerId) {
+        if (tagAliasRepository.findByAliasText(candidate).isPresent()) {
+            return "'" + candidate + "' is already an alias of a tag.";
+        }
+        Optional<Tag> existingCandidate = findUsableOrGlobalExactTag(candidate, library, ownerId);
+        if (existingCandidate.isPresent()) {
+            return "'" + candidate + "' is already a tag ('" + existingCandidate.get().getName() + "').";
         }
         List<String> missing = otherTagNames.stream().filter(name -> findUsableTagByNameOrAlias(name, library, ownerId) == null).toList();
-        if (missing.stream().anyMatch(this::isTagOrAliasNameTaken)) {
-            return false;
+        Optional<String> taken = missing.stream().filter(this::isTagOrAliasNameTaken).findFirst();
+        if (taken.isPresent()) {
+            return "'" + taken.get() + "' is already used in another library, and names are unique across all libraries.";
         }
         List<UUID> tagIds = new ArrayList<>(List.of(tag.getId()));
         for (String name : otherTagNames) {
@@ -479,8 +481,8 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
                     : findUsableTagByNameOrAlias(name, library, ownerId);
             tagIds.add(other.getId());
         }
-        asyncUtils.runAsyncAfterCommitNoTransaction(() -> bookDescriptionTagService.replaceCandidateWithTags(tag.getOwnerId(), candidate, tagIds));
-        return true;
+        asyncUtils.runAsyncAfterCommitNoTransaction(() -> bookDescriptionTagService.replaceCandidateWithTags(ownerId, candidate, tagIds));
+        return null;
     }
 
     /**
@@ -489,9 +491,10 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
      * returns an error message without rolling back the transaction.
      */
     private String linkOrCreateImpliedTag(Library library, String candidate, String chosenName, Tag tag, boolean reversed) {
+        UUID ownerId = library.getOwnerId();
         String name = chosenName != null ? chosenName : candidate;
-        Tag existing = findUsableTagByNameOrAlias(name, library, tag.getOwnerId());
-        Tag candidateTag = findUsableTagByNameOrAlias(candidate, library, tag.getOwnerId());
+        Tag existing = findUsableTagByNameOrAlias(name, library, ownerId);
+        Tag candidateTag = findUsableTagByNameOrAlias(candidate, library, ownerId);
         for (String wanted : List.of(name, candidate)) {
             if ((wanted.equals(name) ? existing : candidateTag) == null && isTagOrAliasNameTaken(wanted)) {
                 return "'" + wanted + "' is already used in another library, and names are unique across all libraries.";
@@ -510,7 +513,7 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
             UUID narrower = reversed ? tag.getId() : existingId;
             UUID broader = reversed ? existingId : tag.getId();
             if (!tagImplicationEntityService.isLinked(narrower, broader)
-                    && !tagImplicationEntityService.canLink(tag.getOwnerId(), narrower, broader)) {
+                    && !tagImplicationEntityService.canLink(ownerId, narrower, broader)) {
                 Tag narrowerTag = reversed ? tag : existing;
                 Tag broaderTag = reversed ? existing : tag;
                 return "'" + broaderTag.getName() + "' is already a kind of '" + narrowerTag.getName() + "', so it can't be the other way around too.";
@@ -520,8 +523,8 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
             TagDTO created = tagEntityService.create(TagDTO.builder()
                     .name(name)
                     .category(TagCategoryDTO.builder().id(tag.getCategory().getId()).build())
-                    .library(tag.getLibrary() != null ? LibraryDTO.builder().id(tag.getLibrary().getId()).build() : null)
-                    .ownerId(tag.getOwnerId())
+                    .library(LibraryDTO.builder().id(library.getId()).build())
+                    .ownerId(ownerId)
                     .createdFromDescription(true)
                     .build());
             nameTagId = created.getId();
@@ -532,7 +535,7 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
             tagImplicationEntityService.create(TagImplicationDTO.builder()
                     .narrowerTag(TagDTO.builder().id(narrower).build())
                     .broaderTag(TagDTO.builder().id(broader).build())
-                    .ownerId(tag.getOwnerId())
+                    .ownerId(ownerId)
                     .build());
         }
         if (candidateTag == null && !name.equals(candidate)) {
@@ -543,6 +546,9 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
 
     /** Returns true if {@code candidate} now aliases {@code tag}; checks first to avoid rolling back on conflicts. */
     private boolean createOrVerifyAlias(Library library, String candidate, Tag tag) {
+        if (candidate.equals(tag.getName()) || candidate.equals(TagNameNormalizer.normalize(tag.getName()))) {
+            return true;
+        }
         Optional<TagAlias> existing = tagAliasRepository.findByAliasText(candidate);
         if (existing.isPresent()) {
             return existing.get().getTargetTag().getId().equals(tag.getId());
@@ -550,7 +556,7 @@ public class TagDedupeEntityService extends BaseEntityCrudService<TagDedupeDecis
         TagAliasDTO alias = TagAliasDTO.builder()
                 .alias(candidate)
                 .targetTag(TagDTO.builder().id(tag.getId()).build())
-                .ownerId(tag.getOwnerId())
+                .ownerId(library.getOwnerId())
                 .build();
         tagAliasEntityService.create(alias);
         return true;

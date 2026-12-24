@@ -34,6 +34,7 @@ public class CreateTagRequest implements BaseCreateEntityRequest<Tag, TagDTO> {
     @Pattern(regexp = "^[ _-]*[a-z0-9]+(?:(?:[ _-]+|[ _-]*/[ _-]*)[a-z0-9]+)*[ _-]*$")
     private String name;
 
+    @NotNull
     private EntityIdRequest library;
 
 }
