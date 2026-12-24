@@ -207,4 +207,22 @@ public class TagV1RestControllerIT extends BaseCrudControllerTest<Tag, TagDTO, C
 
         assertDoesNotThrow(() -> super.deleteBulk(java.util.List.of(tag.getId(), tag2.getId())));
     }
+
+    @Test
+    void testGlobalTagCreationAndClearingLibraryAreRejected() {
+        Library library = libraryRepository.save(Library.builder().title("Scoped library").ownerId(AuthorizationTestConfig.MOCK_SUBJECT_ID).build());
+        TagCategory tagCategory = tagCategoryRepository.save(TagCategory.builder().hexColor("#3c3").name(UUID.randomUUID().toString().replace("-", "")).ownerId(AuthorizationTestConfig.MOCK_SUBJECT_ID).build());
+
+        CreateTagRequest request = new CreateTagRequest();
+        request.setName(UUID.randomUUID().toString().replace("-", ""));
+        request.setCategory(EntityIdRequest.builder().id(tagCategory.getId()).build());
+        io.restassured.RestAssured.given().contentType("application/json").body(request)
+                .when().post(getControllerPath())
+                .then().statusCode(400);
+
+        Tag tag = tagRepository.save(Tag.builder().name(UUID.randomUUID().toString().replace("-", "")).category(tagCategory).library(library).ownerId(AuthorizationTestConfig.MOCK_SUBJECT_ID).build());
+        io.restassured.RestAssured.given().contentType("application/json").body("{\"library\":null}")
+                .when().patch(getControllerPath() + "/" + tag.getId())
+                .then().statusCode(400);
+    }
 }

@@ -24,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ws.furrify.core.entity.BaseEntityRepository;
 import ws.furrify.core.entity.dto.BaseDTOMapper;
+import ws.furrify.core.exception.ServiceLogicException;
 import ws.furrify.core.service.BaseEntityCrudService;
 import ws.furrify.storage.domain.tag.Tag;
 import ws.furrify.storage.dto.tag.TagDTO;
@@ -35,6 +36,7 @@ import ws.furrify.core.utils.AsyncUtils;
 import ws.furrify.core.utils.TagNameNormalizer;
 import ws.furrify.storage.domain.book.BookRepository;
 import ws.furrify.storage.service.book.BookDescriptionTagService;
+import ws.furrify.storage.shared.exception.StorageErrors;
 
 import java.util.List;
 import java.util.Map;
@@ -111,6 +113,9 @@ public class TagEntityService extends BaseEntityCrudService<Tag, TagDTO, PatchTa
 
     @Override
     protected TagDTO handleCreate(TagDTO dto) {
+        if (dto.getLibrary() == null || dto.getLibrary().getId() == null) {
+            throw new ServiceLogicException(StorageErrors.GLOBAL_TAGS_DISABLED.getErrorMessage());
+        }
         super.handleInternalReference(dto, TagDTO::getCategory, TagDTO::setCategory, tagCategoryEntityService);
         super.handleInternalReference(dto, TagDTO::getLibrary, TagDTO::setLibrary, libraryEntityService);
 
@@ -123,6 +128,9 @@ public class TagEntityService extends BaseEntityCrudService<Tag, TagDTO, PatchTa
 
     @Override
     protected TagDTO handlePatch(UUID id, PatchTagRequest patchDto) {
+        if (patchDto.getLibrary().isPresent() && patchDto.getLibrary().get() == null) {
+            throw new ServiceLogicException(StorageErrors.GLOBAL_TAGS_DISABLED.getErrorMessage());
+        }
         super.handleInternalReference(patchDto.getCategory(), tagCategoryEntityService);
         super.handleInternalReference(patchDto.getLibrary(), libraryEntityService);
 
