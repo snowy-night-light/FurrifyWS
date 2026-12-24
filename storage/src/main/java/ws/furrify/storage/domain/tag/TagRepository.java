@@ -43,6 +43,10 @@ public interface TagRepository extends BaseEntityRepository<Tag> {
     @Query("SELECT t FROM Tag t WHERE t.ownerId = :ownerId AND t.normalizedName IN :names")
     List<Tag> findByOwnerAndNormalizedNames(@Param("ownerId") UUID ownerId, @Param("names") Collection<String> names);
 
+    /** Returns library-scoped tags or the owner's global tags matching the normalized names. */
+    @Query("SELECT t FROM Tag t WHERE t.normalizedName IN :names AND (t.library.id = :library OR (t.library IS NULL AND t.ownerId = :ownerId))")
+    List<Tag> findUsableByNormalizedNames(@Param("ownerId") UUID ownerId, @Param("library") UUID library, @Param("names") Collection<String> names);
+
     /** Tag names are globally unique across users. */
     Optional<Tag> findByName(String name);
 
